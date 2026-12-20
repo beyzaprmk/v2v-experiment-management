@@ -1,8 +1,8 @@
 import pytest
 import yaml
 
-from v2v_experiment_manager.errors import ConfigurationError
-from v2v_experiment_manager.metrics.definitions import load_metric_catalog
+from errors import ConfigurationError
+from metrics.definitions import load_metric_catalog
 
 DEFINITION = {
     "metric_id": "pdr",

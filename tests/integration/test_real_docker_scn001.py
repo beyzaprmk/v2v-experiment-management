@@ -14,16 +14,16 @@ from pathlib import Path
 import pytest
 import yaml
 
-from v2v_experiment_manager.artifacts.index import verify_run_directory
-from v2v_experiment_manager.config.loader import load_app_config
-from v2v_experiment_manager.database import UnitOfWork, create_sqlite_engine, session_factory
-from v2v_experiment_manager.database.migrations import upgrade
-from v2v_experiment_manager.domain.enums import BackendName, CleanupStatus, IntegrityStatus, RunStatus
-from v2v_experiment_manager.manifest.writer import read_manifest
-from v2v_experiment_manager.orchestration.coordinator import RunCoordinator
-from v2v_experiment_manager.runner.factory import create_runner
-from v2v_experiment_manager.scenario.loader import load_scenario
-from v2v_experiment_manager.storage.layout import StorageLayout
+from artifacts.index import verify_run_directory
+from config.loader import load_app_config
+from database import UnitOfWork, create_sqlite_engine, session_factory
+from database.migrations import upgrade
+from domain.enums import BackendName, CleanupStatus, IntegrityStatus, RunStatus
+from manifest.writer import read_manifest
+from orchestration.coordinator import RunCoordinator
+from runner.factory import create_runner
+from scenario.loader import load_scenario
+from storage.layout import StorageLayout
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONFIGS_DIR = REPO_ROOT / "configs"

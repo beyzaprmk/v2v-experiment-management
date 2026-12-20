@@ -5,15 +5,15 @@ import re
 import pytest
 
 from conftest import git
-from v2v_experiment_manager.config.models import ProvenanceConfig
-from v2v_experiment_manager.provenance.environment import (
+from config.models import ProvenanceConfig
+from provenance.environment import (
     ToolVersionStatus,
     collect_environment,
     collect_tool_versions,
     filter_environment,
     query_tool_version,
 )
-from v2v_experiment_manager.provenance.git import GitStatus, collect_git_provenance, sanitize_remote_url
+from provenance.git import GitStatus, collect_git_provenance, sanitize_remote_url
 
 
 class TestGitProvenance:

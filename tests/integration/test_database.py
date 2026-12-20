@@ -8,11 +8,11 @@ from alembic.runtime.migration import MigrationContext
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError, StatementError
 
-from v2v_experiment_manager.database import UnitOfWork, create_sqlite_engine, session_factory
-from v2v_experiment_manager.database import models as m
-from v2v_experiment_manager.database.migrations import alembic_config, current_revision, head_revision, require_current, upgrade
-from v2v_experiment_manager.domain.enums import RunStatus
-from v2v_experiment_manager.errors import DatabaseError
+from database import UnitOfWork, create_sqlite_engine, session_factory
+from database import models as m
+from database.migrations import alembic_config, current_revision, head_revision, require_current, upgrade
+from domain.enums import RunStatus
+from errors import DatabaseError
 
 T0 = datetime(2026, 12, 20, 10, tzinfo=UTC)
 

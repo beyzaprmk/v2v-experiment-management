@@ -18,8 +18,16 @@ dist/
 # OS files
 .DS_Store
 
-# Local user-specific configuration (never commit machine paths, container names, or secrets)
-configs/local/*.yaml
-configs/local/*.yml
-configs/local/environment.yaml
-configs/local/execution-overrides.yaml
+# Local machine-specific environment configuration (keep *.yaml.example tracked)
+configs/environments/user-a.yaml
+configs/environments/user-b.yaml
+configs/environments/user-c.yaml
+
+# Local execution configuration (keep *.yaml.example tracked)
+configs/execution-profiles/docker-headless.yaml
+configs/execution-profiles/docker-x11.yaml
+configs/execution-profiles/docker-novnc.yaml
+configs/execution-profiles/plexe-qtenv.yaml
+
+docker.yaml
+native.yaml

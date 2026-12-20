@@ -3,10 +3,10 @@ from pathlib import Path
 import pytest
 
 from conftest import base_config
-from v2v_experiment_manager.config.loader import load_app_config
-from v2v_experiment_manager.domain.enums import BackendName
-from v2v_experiment_manager.errors import ConfigurationError
-from v2v_experiment_manager.storage.layout import StorageLayout
+from config.loader import load_app_config
+from domain.enums import BackendName
+from errors import ConfigurationError
+from storage.layout import StorageLayout
 
 
 def test_valid_config_resolves_storage_paths(write_config, tmp_path):
@@ -30,7 +30,7 @@ def test_repository_manager_yaml_is_valid_with_env(tmp_path):
 def test_repository_docker_overlay_requires_its_variables(tmp_path):
     configs = Path(__file__).resolve().parents[2] / "configs"
     with pytest.raises(ConfigurationError, match="V2V_DOCKER_CONTAINER is not set"):
-        load_app_config([configs / "manager.yaml", configs / "environment" / "docker.yaml"],
+        load_app_config([configs / "manager.yaml", configs / "environments" / "docker.yaml"],
                         environ={"EXPERIMENT_DATA_PATH": str(tmp_path)})
     env = {
         "EXPERIMENT_DATA_PATH": str(tmp_path / "data"),
@@ -39,7 +39,7 @@ def test_repository_docker_overlay_requires_its_variables(tmp_path):
         "V2V_DOCKER_DATA_PATH": "/data",
         "V2V_DOCKER_SIMULATION_PATH": "/sim",
     }
-    loaded = load_app_config([configs / "manager.yaml", configs / "environment" / "docker.yaml"], environ=env)
+    loaded = load_app_config([configs / "manager.yaml", configs / "environments" / "docker.yaml"], environ=env)
     assert loaded.config.execution.backend is BackendName.DOCKER
     assert loaded.config.execution.docker.container == "any-container"
 

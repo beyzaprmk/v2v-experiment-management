@@ -3,10 +3,10 @@
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from v2v_experiment_manager.contracts import registry
-from v2v_experiment_manager.domain.enums import BackendName, RunKind, RunStatus
-from v2v_experiment_manager.domain.models import ExperimentScenario, RunAttempt, RunResult, RunSpec
-from v2v_experiment_manager.manifest.models import (
+from contracts import registry
+from domain.enums import BackendName, RunKind, RunStatus
+from domain.models import ExperimentScenario, RunAttempt, RunResult, RunSpec
+from manifest.models import (
     BackendInfo,
     ConfigSourceRecord,
     ConfigurationRecord,
@@ -15,8 +15,8 @@ from v2v_experiment_manager.manifest.models import (
     ScenarioRecord,
     SourceProvenance,
 )
-from v2v_experiment_manager.provenance.environment import EnvironmentSnapshot, collect_platform
-from v2v_experiment_manager.provenance.git import GitProvenance, GitStatus
+from provenance.environment import EnvironmentSnapshot, collect_platform
+from provenance.git import GitProvenance, GitStatus
 
 T0 = datetime(2026, 12, 20, 10, 0, tzinfo=UTC)
 SHA = "0" * 64

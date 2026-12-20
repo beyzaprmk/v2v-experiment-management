@@ -16,8 +16,37 @@
       "additionalProperties": false,
       "properties": {
         "os": {"enum": ["macos", "linux", "windows", "any"]},
-        "arch": {"type": ["string", "null"]}
+        "arch": {"type": ["string", "null"]},
+        "shell": {"type": ["string", "null"]}
       }
+    },
+    "storage": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["host_root"],
+          "properties": {
+            "host_root": {"type": "string", "minLength": 1},
+            "container_root": {"type": ["string", "null"]}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "simulation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "host_repository_path": {"type": ["string", "null"]},
+            "container_repository_path": {"type": ["string", "null"]},
+            "allow_dirty": {"type": ["boolean", "null"]}
+          }
+        },
+        {"type": "null"}
+      ]
     },
     "shell": {"type": "string", "minLength": 1},
     "working_directory": {"type": "string", "minLength": 1},

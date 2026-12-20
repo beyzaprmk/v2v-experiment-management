@@ -3,9 +3,9 @@ from contextlib import closing
 
 import pytest
 
-from v2v_experiment_manager.archive.backup import backup_database, restore_database, verify_backup
-from v2v_experiment_manager.artifacts.hashing import sha256_file
-from v2v_experiment_manager.errors import DatabaseError, StorageError
+from archive.backup import backup_database, restore_database, verify_backup
+from artifacts.hashing import sha256_file
+from errors import DatabaseError, StorageError
 
 
 @pytest.fixture

@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from v2v_experiment_manager.artifacts.quiescence import assess_integrity, wait_for_quiescence
-from v2v_experiment_manager.domain.enums import CleanupStatus, IntegrityStatus, RunStatus
-from v2v_experiment_manager.domain.models import ProcessCleanup, RunSpec
-from v2v_experiment_manager.runner import process as proc
-from v2v_experiment_manager.runner.local import LocalSubprocessRunner
+from artifacts.quiescence import assess_integrity, wait_for_quiescence
+from domain.enums import CleanupStatus, IntegrityStatus, RunStatus
+from domain.models import ProcessCleanup, RunSpec
+from runner import process as proc
+from runner.local import LocalSubprocessRunner
 
 
 @pytest.fixture
@@ -201,7 +201,7 @@ def test_quiescence_detects_ongoing_writes(tmp_path):
 def test_integrity_requires_verified_cleanup_and_quiescence():
     ok = ProcessCleanup(status=CleanupStatus.VERIFIED, scope="s")
     failed = ProcessCleanup(status=CleanupStatus.FAILED, scope="s", survivors=("pid 1",))
-    from v2v_experiment_manager.artifacts.quiescence import QuiescenceResult
+    from artifacts.quiescence import QuiescenceResult
 
     quiet, busy = QuiescenceResult(True, 0.1), QuiescenceResult(False, 1.0, "still changing")
     assert assess_integrity(ok, quiet, changed_during_hashing=False, quiet_period_s=0.1).status is IntegrityStatus.VERIFIED

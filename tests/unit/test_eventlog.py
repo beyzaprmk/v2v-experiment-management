@@ -4,9 +4,9 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
-from v2v_experiment_manager.errors import EventLogError
-from v2v_experiment_manager.eventlog.jsonl import JsonlEventWriter, read_events, serialize_event
-from v2v_experiment_manager.eventlog.models import Severity, SimulationEvent
+from errors import EventLogError
+from eventlog.jsonl import JsonlEventWriter, read_events, serialize_event
+from eventlog.models import Severity, SimulationEvent
 
 
 def event(**overrides):

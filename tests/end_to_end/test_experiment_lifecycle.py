@@ -13,21 +13,21 @@ import pytest
 import yaml
 
 from conftest import base_config, git
-from v2v_experiment_manager.artifacts.index import verify_run_directory
-from v2v_experiment_manager.cli.main import main
-from v2v_experiment_manager.config.loader import load_app_config
-from v2v_experiment_manager.contracts import registry
-from v2v_experiment_manager.database import UnitOfWork, create_sqlite_engine, session_factory
-from v2v_experiment_manager.database.migrations import upgrade
-from v2v_experiment_manager.domain.enums import RunStatus
-from v2v_experiment_manager.errors import ProvenanceError
-from v2v_experiment_manager.eventlog.jsonl import read_events
-from v2v_experiment_manager.manifest.writer import read_manifest
-from v2v_experiment_manager.orchestration.coordinator import RunCoordinator
-from v2v_experiment_manager.reporting.run_report import render_run_report
-from v2v_experiment_manager.runner.local import LocalSubprocessRunner
-from v2v_experiment_manager.scenario.loader import load_scenario
-from v2v_experiment_manager.storage.layout import StorageLayout
+from artifacts.index import verify_run_directory
+from cli.main import main
+from config.loader import load_app_config
+from contracts import registry
+from database import UnitOfWork, create_sqlite_engine, session_factory
+from database.migrations import upgrade
+from domain.enums import RunStatus
+from errors import ProvenanceError
+from eventlog.jsonl import read_events
+from manifest.writer import read_manifest
+from orchestration.coordinator import RunCoordinator
+from reporting.run_report import render_run_report
+from runner.local import LocalSubprocessRunner
+from scenario.loader import load_scenario
+from storage.layout import StorageLayout
 
 STAND_IN = """\
 import argparse, pathlib, sys
@@ -163,7 +163,7 @@ def test_unexpected_runner_exception_leaves_a_failed_record(setup, monkeypatch):
 
 
 def test_failure_after_execution_is_not_reported_as_completed(setup, monkeypatch):
-    import v2v_experiment_manager.orchestration.coordinator as coordinator_module
+    import orchestration.coordinator as coordinator_module
 
     coordinator, scenario, _, layout, *_ = setup
 
@@ -180,7 +180,7 @@ def test_failure_after_execution_is_not_reported_as_completed(setup, monkeypatch
 
 
 def test_interrupt_during_finalization_is_recorded_as_interrupted(setup, monkeypatch):
-    import v2v_experiment_manager.orchestration.coordinator as coordinator_module
+    import orchestration.coordinator as coordinator_module
 
     coordinator, scenario, _, layout, *_ = setup
 
@@ -232,7 +232,7 @@ def test_cli_disposes_every_database_engine(setup, monkeypatch, capsys):
     Checked directly (not through ResourceWarning), because CPython 3.12's sqlite3 does not
     warn about unclosed connections; 3.13+ does.
     """
-    import v2v_experiment_manager.database as database
+    import database as database
 
     _, _, _, _, config_path, scenario_path = setup
     monkeypatch.setenv("PATH", "/usr/bin:/bin")

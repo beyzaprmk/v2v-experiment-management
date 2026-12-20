@@ -4,18 +4,18 @@ from pathlib import Path
 
 import pytest
 
-from v2v_experiment_manager.config.profiles import CommandStep, ResolvedExecutionPlan
-from v2v_experiment_manager.domain.enums import BackendName, RunStatus
-from v2v_experiment_manager.errors import RunnerError
-from v2v_experiment_manager.runner.factory import BackendRegistry
-from v2v_experiment_manager.runner.gui import (
+from config.profiles import CommandStep, ResolvedExecutionPlan
+from domain.enums import BackendName, RunStatus
+from errors import RunnerError
+from runner.factory import BackendRegistry
+from runner.gui import (
     GuiProviderRegistry,
     NoneGuiProvider,
     NoVncGuiProvider,
     X11GuiProvider,
 )
-from v2v_experiment_manager.runner.local import LocalSubprocessRunner
-from v2v_experiment_manager.runner.shell_session import build_shell_session_script, quote_argv
+from runner.local import LocalSubprocessRunner
+from runner.shell_session import build_shell_session_script, quote_argv
 
 
 class TestShellSessionScript:

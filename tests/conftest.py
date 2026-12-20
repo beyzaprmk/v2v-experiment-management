@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 import yaml
 
-from v2v_experiment_manager.config.loader import LoadedConfig, load_app_config
+from config.loader import LoadedConfig, load_app_config
 
 # Neutral identity for throwaway test repositories.
 GIT_IDENTITY = ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
@@ -70,6 +70,21 @@ def base_config(data_root: Path, **sections: Any) -> dict[str, Any]:
             "root": str(data_root),
             "database": {"path": "database/experiments.sqlite"},
             "experiments": {"path": "experiments"},
+            "logs": {
+                "manager": {"path": "logs/manager"},
+                "simulation": {"path": "logs/simulation"},
+                "sumo": {"path": "logs/sumo"},
+                "omnetpp": {"path": "logs/omnetpp"},
+                "veins": {"path": "logs/veins"},
+                "cacc": {"path": "logs/cacc"},
+                "communication": {"path": "logs/communication"},
+                "events": {"path": "logs/events"},
+            },
+            "telemetry": {"path": "telemetry"},
+            "analysis": {"path": "analysis"},
+            "verification": {"path": "verification"},
+            "manifests": {"path": "manifests"},
+            "integrity": {"path": "integrity"},
             "archives": {"path": "archives"},
             "backups": {"path": "backups"},
             "temporary": {"path": "temporary"},

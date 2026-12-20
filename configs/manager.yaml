@@ -1,15 +1,16 @@
 # Application configuration of the V2V experiment manager.
 #
-# Overlays (later files override earlier ones key by key):
-#   v2v-em --config configs/manager.yaml --config configs/environment/native.yaml ...
+# Machine-specific paths, Docker container settings, and toolchain locations belong in
+# `configs/environments/<user>.yaml` (passed via `--environment`).
 #
 # ${VAR} is expanded from the environment (error if unset); ${VAR:-default} supplies a default.
-# Validate with:  v2v-em --config configs/manager.yaml config validate
+# Validate with:  v2v-em --config configs/manager.yaml --environment configs/environments/user-a.yaml config validate
 
 config_version: 1
 
 storage:
   # Must be absolute and outside every Git repository.
+  # Supplied automatically by the active user environment profile (e.g. configs/environments/user-a.yaml).
   root: "${EXPERIMENT_DATA_PATH}"
 
   database:
@@ -17,6 +18,39 @@ storage:
 
   experiments:
     path: "experiments"
+
+  logs:
+    manager:
+      path: "logs/manager"
+    simulation:
+      path: "logs/simulation"
+    sumo:
+      path: "logs/sumo"
+    omnetpp:
+      path: "logs/omnetpp"
+    veins:
+      path: "logs/veins"
+    cacc:
+      path: "logs/cacc"
+    communication:
+      path: "logs/communication"
+    events:
+      path: "logs/events"
+
+  telemetry:
+    path: "telemetry"
+
+  analysis:
+    path: "analysis"
+
+  verification:
+    path: "verification"
+
+  manifests:
+    path: "manifests"
+
+  integrity:
+    path: "integrity"
 
   archives:
     path: "archives"
@@ -35,7 +69,7 @@ simulation:
   allow_dirty: false
 
 execution:
-  backend: local            # local | docker  (overridden by configs/environment/*.yaml)
+  backend: local            # local | docker  (selected by the active user environment profile)
   timeout_s: 3600           # wall-clock seconds per run
   terminate_grace_s: 10     # SIGTERM -> SIGKILL grace period
   quiescence_s: 1.0         # run directory must be unchanged this long before artifacts are hashed

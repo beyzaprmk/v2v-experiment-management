@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from v2v_experiment_manager.analysis.descriptive import summarize
+from analysis.descriptive import summarize
 
 
 def test_missing_values_are_counted_not_zeroed():

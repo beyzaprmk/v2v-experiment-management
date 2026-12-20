@@ -2,9 +2,9 @@ import tarfile
 
 import pytest
 
-from v2v_experiment_manager.archive.run_archive import archive_path, archive_run, verify_archive
-from v2v_experiment_manager.artifacts.index import index_run_directory, write_integrity_manifest
-from v2v_experiment_manager.errors import ArtifactIntegrityError, StorageError
+from archive.run_archive import archive_path, archive_run, verify_archive
+from artifacts.index import index_run_directory, write_integrity_manifest
+from errors import ArtifactIntegrityError, StorageError
 
 
 @pytest.fixture

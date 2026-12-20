@@ -18,19 +18,50 @@
         "scenarios_dir": {"type": "string", "minLength": 1},
         "schemas_dir": {"type": "string", "minLength": 1},
         "default_environment": {"type": ["string", "null"]},
-        "default_execution_profile": {"type": ["string", "null"]},
-        "local_environment_path": {"type": ["string", "null"]},
-        "local_overrides_path": {"type": ["string", "null"]}
+        "default_execution_profile": {"type": ["string", "null"]}
       }
     },
     "storage": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["root", "database", "experiments", "archives", "backups", "temporary"],
+      "required": [
+        "root",
+        "database",
+        "experiments",
+        "logs",
+        "telemetry",
+        "analysis",
+        "verification",
+        "manifests",
+        "integrity",
+        "archives",
+        "backups",
+        "temporary"
+      ],
       "properties": {
         "root": {"type": "string", "minLength": 1},
         "database": {"$ref": "#/$defs/path_entry"},
         "experiments": {"$ref": "#/$defs/path_entry"},
+        "logs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["manager", "simulation", "sumo", "omnetpp", "veins", "cacc", "communication", "events"],
+          "properties": {
+            "manager": {"$ref": "#/$defs/path_entry"},
+            "simulation": {"$ref": "#/$defs/path_entry"},
+            "sumo": {"$ref": "#/$defs/path_entry"},
+            "omnetpp": {"$ref": "#/$defs/path_entry"},
+            "veins": {"$ref": "#/$defs/path_entry"},
+            "cacc": {"$ref": "#/$defs/path_entry"},
+            "communication": {"$ref": "#/$defs/path_entry"},
+            "events": {"$ref": "#/$defs/path_entry"}
+          }
+        },
+        "telemetry": {"$ref": "#/$defs/path_entry"},
+        "analysis": {"$ref": "#/$defs/path_entry"},
+        "verification": {"$ref": "#/$defs/path_entry"},
+        "manifests": {"$ref": "#/$defs/path_entry"},
+        "integrity": {"$ref": "#/$defs/path_entry"},
         "archives": {"$ref": "#/$defs/path_entry"},
         "backups": {"$ref": "#/$defs/path_entry"},
         "temporary": {"$ref": "#/$defs/path_entry"}

@@ -26,16 +26,21 @@ dependencies = [
 dev = ["pytest>=8"]
 
 [project.scripts]
-v2v-em = "v2v_experiment_manager.cli.main:main"
+v2v-em = "cli.main:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["app_logging", "errors", "persistence", "version"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"v2v_experiment_manager.contracts" = ["schemas/*/*.schema.json"]
-"v2v_experiment_manager.metrics" = ["*.yaml"]
+"contracts" = ["schemas/*/*.schema.json"]
+"metrics" = ["*.yaml"]
 
 [tool.pytest.ini_options]
+pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 filterwarnings = ["error"]

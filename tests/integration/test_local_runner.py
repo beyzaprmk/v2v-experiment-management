@@ -6,11 +6,11 @@ import time
 
 import pytest
 
-from v2v_experiment_manager.domain.enums import BackendName, RunStatus
-from v2v_experiment_manager.domain.models import RunSpec
-from v2v_experiment_manager.errors import RunnerError
-from v2v_experiment_manager.runner.local import LocalSubprocessRunner
-from v2v_experiment_manager.runner.process import terminate_process_group
+from domain.enums import BackendName, RunStatus
+from domain.models import RunSpec
+from errors import RunnerError
+from runner.local import LocalSubprocessRunner
+from runner.process import terminate_process_group
 
 
 @pytest.fixture
@@ -169,7 +169,7 @@ def test_only_spec_environment_is_passed(tmp_path, out, make_script, monkeypatch
     environment = json.loads(result.stdout_path.read_text())
     environment.pop("__CF_USER_TEXT_ENCODING", None)  # injected by macOS for every process
     environment.pop("LC_CTYPE", None)  # may be injected by the Python runtime on macOS
-    assert environment == {"ONLY": "this"}
+    assert environment == {"ONLY": "this", "V2V_EM_RUN_ID": "run-1"}
 
 
 def test_working_directory_and_argv_without_shell(tmp_path, out, make_script):

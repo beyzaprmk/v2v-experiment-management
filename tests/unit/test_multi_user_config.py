@@ -15,19 +15,19 @@ from pathlib import Path
 import pytest
 import yaml
 
-from v2v_experiment_manager.cli.main import main
-from v2v_experiment_manager.config.loader import expand_env, load_app_config, read_yaml_mapping
-from v2v_experiment_manager.config.profiles import REDACTED, redact_environment, redact_text
-from v2v_experiment_manager.config.resolver import (
+from cli.main import main
+from config.loader import expand_env, load_app_config, read_yaml_mapping
+from config.profiles import REDACTED, redact_environment, redact_text
+from config.resolver import (
     ConfigurationResolver,
     ExecutionPlanBuilder,
     load_environment_profile,
     load_execution_profile,
     validate_against_schema,
 )
-from v2v_experiment_manager.domain.enums import BackendName
-from v2v_experiment_manager.errors import ConfigurationError
-from v2v_experiment_manager.scenario.loader import load_scenario
+from domain.enums import BackendName
+from errors import ConfigurationError
+from scenario.loader import load_scenario
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONFIGS_DIR = REPO_ROOT / "configs"
@@ -213,13 +213,25 @@ class TestValidationAndIsolation:
             yaml.safe_dump(
                 {
                     "config_version": 1,
-                    "configuration": {
-                        "local_overrides_path": str(tmp_path / "local_overrides.yaml"),
-                    },
                     "storage": {
                         "root": str(data_root),
                         "database": {"path": "database/experiments.sqlite"},
                         "experiments": {"path": "experiments"},
+                        "logs": {
+                            "manager": {"path": "logs/manager"},
+                            "simulation": {"path": "logs/simulation"},
+                            "sumo": {"path": "logs/sumo"},
+                            "omnetpp": {"path": "logs/omnetpp"},
+                            "veins": {"path": "logs/veins"},
+                            "cacc": {"path": "logs/cacc"},
+                            "communication": {"path": "logs/communication"},
+                            "events": {"path": "logs/events"},
+                        },
+                        "telemetry": {"path": "telemetry"},
+                        "analysis": {"path": "analysis"},
+                        "verification": {"path": "verification"},
+                        "manifests": {"path": "manifests"},
+                        "integrity": {"path": "integrity"},
                         "archives": {"path": "archives"},
                         "backups": {"path": "backups"},
                         "temporary": {"path": "temporary"},
@@ -263,10 +275,6 @@ class TestValidationAndIsolation:
             ),
             encoding="utf-8",
         )
-        (tmp_path / "local_overrides.yaml").write_text(
-            yaml.safe_dump({"timeout_s": 250, "environment": {"VAR_LOCAL": "from-local"}}),
-            encoding="utf-8",
-        )
         scn_file = tmp_path / "SCN-P.yaml"
         scn_file.write_text(
             yaml.safe_dump(
@@ -296,7 +304,6 @@ class TestValidationAndIsolation:
         assert plan.environment["VAR_A"] == "from-global"
         assert plan.environment["VAR_B"] == "from-env"
         assert plan.environment["VAR_C"] == "from-profile"
-        assert plan.environment["VAR_LOCAL"] == "from-local"
         assert plan.environment["VAR_RUN"] == "from-run"
         assert plan.final_arguments == ("--p1", "from-scenario", "--p2", "from-cli")
 
@@ -500,3 +507,103 @@ class TestThreeSyntheticUsers:
         assert output["docker_container"] == "sumo-project"
         assert output["final_executable"] == "./scripts/run.sh"
         assert not (data_root / "experiments").exists()
+
+
+class TestAuthoritativeUserAConfig:
+    """Verify centralized machine-specific config in configs/environments/user-a.yaml."""
+
+    def test_user_a_loads_and_dry_runs_without_any_manual_exports(self, monkeypatch, capsys):
+        user_a_path = CONFIGS_DIR / "environments" / "user-a.yaml"
+        profile_path = CONFIGS_DIR / "execution-profiles" / "docker-headless.yaml"
+        if not user_a_path.is_file() or not profile_path.is_file():
+            pytest.skip("local user-a.yaml or docker-headless.yaml not present")
+
+        # Explicitly clear all machine-specific environment variables.
+        for var in (
+            "EXPERIMENT_DATA_PATH",
+            "V2V_SIMULATION_REPOSITORY",
+            "V2V_DOCKER_CONTAINER",
+            "V2V_DOCKER_DATA_PATH",
+            "V2V_DOCKER_SIMULATION_PATH",
+            "V2V_EM_ENVIRONMENT",
+        ):
+            monkeypatch.delenv(var, raising=False)
+
+        rc = main(
+            [
+                "run",
+                str(CONFIGS_DIR / "scenarios" / "SCN-001.yaml"),
+                "--environment",
+                str(user_a_path),
+                "--profile",
+                str(profile_path),
+                "--seed",
+                "0",
+                "--dry-run",
+            ]
+        )
+        assert rc == 0
+        plan = json.loads(capsys.readouterr().out)
+        run_id = plan["run_id"]
+
+        assert plan["backend"] == "docker"
+        assert plan["docker_container"] == "sumo-project"
+        assert plan["docker_image"] == "ubuntu:24.04"
+        assert plan["gui_provider"] == "none"
+        assert plan["host_storage_root"] == "/Users/beyzaparmak/V2V-Project/experiment-data"
+        assert plan["container_storage_root"] == "/workspace/experiment-data"
+        assert plan["host_simulation_repository"] == "/Users/beyzaparmak/Desktop/codes/v2v-platooning-simulation"
+        assert plan["effective_working_directory"] == "/tmp/v2v-platooning-simulation"
+        assert plan["host_output_directory"] == f"/Users/beyzaparmak/V2V-Project/experiment-data/experiments/SCN-001/{run_id}"
+        assert plan["output_directory"] == f"/workspace/experiment-data/experiments/SCN-001/{run_id}/simulation"
+        assert plan["final_executable"] == "./scripts/run.sh"
+        assert plan["final_arguments"] == [
+            "--scenario",
+            "SCN-001",
+            "--seed",
+            "0",
+            "--output-dir",
+            f"/workspace/experiment-data/experiments/SCN-001/{run_id}/simulation",
+        ]
+
+        # Runner validation happens strictly ONCE and in /tmp/v2v-platooning-simulation.
+        runner_checks = [
+            v for v in plan["validation_commands"] if v.get("argv") == ["test", "-x", "./scripts/run.sh"]
+        ]
+        assert len(runner_checks) == 1
+        assert runner_checks[0]["working_directory"] == "/tmp/v2v-platooning-simulation"
+
+        # OMNeT++ initialization happens strictly ONCE in the generated shell script.
+        assert plan["rendered_session_script"].count("source ./setenv -q") == 1
+        assert "__omnetpp_root_dir" in plan["rendered_session_script"]
+
+    def test_path_mapper_bidirectional_translation_and_profile_isolation(self):
+        user_a_path = CONFIGS_DIR / "environments" / "user-a.yaml"
+        if not user_a_path.is_file():
+            pytest.skip("local user-a.yaml not present")
+        env_profile = load_environment_profile(
+            user_a_path,
+            environ={},
+            schema_path=SCHEMAS_DIR / "environment.schema.json",
+        )
+        mapper = env_profile.path_mapper()
+        host_sim = Path("/Users/beyzaparmak/V2V-Project/experiment-data/experiments/SCN-001/run-1/simulation")
+        container_sim = mapper.host_to_container(host_sim)
+        assert str(container_sim) == "/workspace/experiment-data/experiments/SCN-001/run-1/simulation"
+        assert mapper.container_to_host(container_sim) == host_sim
+
+    def test_no_obsolete_config_directory_references_in_tracked_files(self):
+        obsolete = ("configs/local/", "configs/environment/")
+        roots = [REPO_ROOT / "src", REPO_ROOT / "configs", REPO_ROOT / "docs"]
+        offenders: list[str] = []
+        for root in roots:
+            for path in root.rglob("*"):
+                if not path.is_file() or "__pycache__" in path.parts or path.suffix in {".pyc", ".sqlite"}:
+                    continue
+                if path.name == ".DS_Store":
+                    continue
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                for needle in obsolete:
+                    if needle in text:
+                        offenders.append(f"{path.relative_to(REPO_ROOT)}:{needle}")
+        assert offenders == []

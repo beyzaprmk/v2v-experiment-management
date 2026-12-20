@@ -4,10 +4,10 @@ import pytest
 from pydantic import ValidationError
 
 from tests_support import sample_manifest
-from v2v_experiment_manager.domain.enums import RunStatus
-from v2v_experiment_manager.errors import ContractError, StorageError
-from v2v_experiment_manager.manifest.models import RunManifest
-from v2v_experiment_manager.manifest.writer import read_manifest, replace_manifest, write_initial_manifest
+from domain.enums import RunStatus
+from errors import ContractError, StorageError
+from manifest.models import RunManifest
+from manifest.writer import read_manifest, replace_manifest, write_initial_manifest
 
 
 def test_initial_write_then_atomic_replace_roundtrip(tmp_path):

@@ -1,6 +1,6 @@
 # User Environment Profile Example — Profile A (macOS + Docker + XQuartz)
 #
-# Copy to configs/local/environment.yaml and adjust container/mount paths for your machine.
+# Copy to configs/environments/user-a.yaml and fill in your machine's paths and container settings.
 # Host-side XQuartz preparation (external to container; never modified automatically by the manager):
 #   open -a XQuartz
 #   xhost +localhost

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from v2v_experiment_manager.domain.models import BackendName, ExperimentScenario, RunResult, RunSpec, RunStatus
+from domain.models import BackendName, ExperimentScenario, RunResult, RunSpec, RunStatus
 
 
 def spec_kwargs(tmp_path: Path, **overrides):

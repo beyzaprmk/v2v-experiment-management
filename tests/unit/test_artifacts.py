@@ -5,15 +5,15 @@ import subprocess
 
 import pytest
 
-from v2v_experiment_manager.artifacts.hashing import sha256_file
-from v2v_experiment_manager.artifacts.index import (
+from artifacts.hashing import sha256_file
+from artifacts.index import (
     index_run_directory,
     parse_integrity_manifest,
     verify_run_directory,
     write_integrity_manifest,
 )
-from v2v_experiment_manager.domain.enums import ArtifactRole, ArtifactType
-from v2v_experiment_manager.errors import ArtifactIntegrityError, StorageError
+from domain.enums import ArtifactRole, ArtifactType
+from errors import ArtifactIntegrityError, StorageError
 
 
 @pytest.fixture

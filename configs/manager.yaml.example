@@ -3,7 +3,7 @@
 # Copy or adapt this file for global application settings.
 # Do NOT place individual users' Docker container names, machine-specific installation paths,
 # display settings, or simulation commands here. Those belong in:
-#   - configs/environments/<user>.yaml  (or configs/local/environment.yaml)
+#   - configs/environments/<user>.yaml
 #   - configs/execution-profiles/<profile>.yaml
 #
 # ${VAR} is expanded from the environment (error if unset); ${VAR:-default} supplies a default.
@@ -17,20 +17,45 @@ configuration:
   execution_profiles_dir: "configs/execution-profiles"
   scenarios_dir: "configs/scenarios"
   schemas_dir: "configs/schemas"
-  # Default profile IDs used when not overridden via CLI flags or local config.
+  # Default profile IDs used when not overridden via CLI flags.
   default_environment: "${V2V_EM_ENVIRONMENT:-user-a}"
   default_execution_profile: "${V2V_EM_EXECUTION_PROFILE:-docker-headless}"
-  # Git-ignored local overrides (automatically loaded if present).
-  local_environment_path: "configs/local/environment.yaml"
-  local_overrides_path: "configs/local/execution-overrides.yaml"
 
 storage:
   # Must be absolute and outside every Git repository.
+  # Machine-specific root is normally supplied by configs/environments/<user>.yaml.
   root: "${EXPERIMENT_DATA_PATH}"
   database:
     path: "database/experiments.sqlite"
   experiments:
     path: "experiments"
+  logs:
+    manager:
+      path: "logs/manager"
+    simulation:
+      path: "logs/simulation"
+    sumo:
+      path: "logs/sumo"
+    omnetpp:
+      path: "logs/omnetpp"
+    veins:
+      path: "logs/veins"
+    cacc:
+      path: "logs/cacc"
+    communication:
+      path: "logs/communication"
+    events:
+      path: "logs/events"
+  telemetry:
+    path: "telemetry"
+  analysis:
+    path: "analysis"
+  verification:
+    path: "verification"
+  manifests:
+    path: "manifests"
+  integrity:
+    path: "integrity"
   archives:
     path: "archives"
   backups:

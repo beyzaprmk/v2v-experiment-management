@@ -1,6 +1,6 @@
 import pytest
 
-from v2v_experiment_manager.config.command_template import check_template, render_template
+from config.command_template import check_template, render_template
 
 VALUES = {"run_id": "run-1", "scenario_id": "SCN-001", "seed": "42", "output_dir": "/out dir", "simulation_repository": "/sim"}
 

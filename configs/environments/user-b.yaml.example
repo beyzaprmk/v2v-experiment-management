@@ -1,7 +1,7 @@
 # User Environment Profile Example — Profile B (Independent Headless Docker Environment)
 #
 # ILLUSTRATIVE TEMPLATE ONLY — replace all placeholder values with User B's real machine values.
-# Copy to configs/local/environment.yaml and customize without modifying Python source code.
+# Copy to configs/environments/user-b.yaml and customize without modifying Python source code.
 
 id: user-b
 schema_version: "1.0.0"

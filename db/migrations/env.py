@@ -5,8 +5,8 @@ from logging.config import fileConfig
 
 from alembic import context
 
-from v2v_experiment_manager.database.connection import create_sqlite_engine
-from v2v_experiment_manager.database.models import Base
+from database.connection import create_sqlite_engine
+from database.models import Base
 
 config = context.config
 

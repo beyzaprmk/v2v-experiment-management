@@ -3,12 +3,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import yaml
 
-from v2v_experiment_manager.domain.enums import VerificationOutcome as O
-from v2v_experiment_manager.domain.enums import VerificationScope
-from v2v_experiment_manager.errors import ConfigurationError
-from v2v_experiment_manager.verification.models import Requirement, VerificationResult, VerificationTest
-from v2v_experiment_manager.verification.requirements import load_verification_catalog
-from v2v_experiment_manager.verification.traceability import TraceStatus, build_matrix, results_from_junit, roll_up
+from domain.enums import VerificationOutcome as O
+from domain.enums import VerificationScope
+from errors import ConfigurationError
+from verification.models import Requirement, VerificationResult, VerificationTest
+from verification.requirements import load_verification_catalog
+from verification.traceability import TraceStatus, build_matrix, results_from_junit, roll_up
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 

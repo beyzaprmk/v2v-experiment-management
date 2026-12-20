@@ -1,3 +1,0 @@
-# Overlay for native (host) execution: the simulation runs as a local subprocess.
-execution:
-  backend: local

@@ -5,11 +5,11 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
-from v2v_experiment_manager.config.models import DockerConfig, ExecutionConfig
-from v2v_experiment_manager.domain.enums import BackendName, RunStatus
-from v2v_experiment_manager.domain.models import RunResult, RunSpec
-from v2v_experiment_manager.errors import RunnerError
-from v2v_experiment_manager.runner import DockerExecRunner, LocalSubprocessRunner, SimulationRunner, create_runner
+from config.models import DockerConfig, ExecutionConfig
+from domain.enums import BackendName, RunStatus
+from domain.models import RunResult, RunSpec
+from errors import RunnerError
+from runner import DockerExecRunner, LocalSubprocessRunner, SimulationRunner, create_runner
 
 FAKE_DOCKER = """
 import json, os, sys, time

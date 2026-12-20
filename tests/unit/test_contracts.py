@@ -6,12 +6,12 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from tests_support import sample_manifest
-from v2v_experiment_manager.contracts import registry
-from v2v_experiment_manager.contracts.version import CONTRACT_MAJOR, CONTRACT_VERSION
-from v2v_experiment_manager.domain.models import RunResult, RunSpec
-from v2v_experiment_manager.errors import ContractError
-from v2v_experiment_manager.eventlog.models import SimulationEvent
-from v2v_experiment_manager.manifest.models import RunManifest
+from contracts import registry
+from contracts.version import CONTRACT_MAJOR, CONTRACT_VERSION
+from domain.models import RunResult, RunSpec
+from errors import ContractError
+from eventlog.models import SimulationEvent
+from manifest.models import RunManifest
 
 MODEL_FOR_CONTRACT = {
     "run_request": RunSpec,
@@ -22,7 +22,7 @@ MODEL_FOR_CONTRACT = {
 
 
 def schema_dir():
-    return resources.files("v2v_experiment_manager.contracts") / "schemas" / f"v{CONTRACT_MAJOR}"
+    return resources.files("contracts") / "schemas" / f"v{CONTRACT_MAJOR}"
 
 
 def test_schema_directory_contains_exactly_the_registered_contracts():
