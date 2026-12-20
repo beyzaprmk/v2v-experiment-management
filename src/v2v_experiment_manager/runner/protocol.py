@@ -41,7 +41,7 @@ def output_paths(spec: RunSpec) -> tuple[Path, Path]:
 
 
 def result_from_outcome(
-    spec: RunSpec, backend: BackendName, outcome: ProcessOutcome, *, termination_note: str | None = None
+    spec: RunSpec, backend: BackendName, outcome: ProcessOutcome
 ) -> RunResult:
     stdout_path, stderr_path = output_paths(spec)
     if outcome.launch_error is not None:
@@ -56,8 +56,6 @@ def result_from_outcome(
         status, reason = RunStatus.FAILED, f"terminated by signal {-outcome.return_code}"
     else:
         status, reason = RunStatus.FAILED, f"exit code {outcome.return_code}"
-    if termination_note and (outcome.timed_out or outcome.interrupted):
-        reason = f"{reason}; {termination_note}"
     return RunResult(
         run_id=spec.run_id,
         backend=backend,
@@ -70,4 +68,5 @@ def result_from_outcome(
         stdout_path=stdout_path,
         stderr_path=stderr_path,
         failure_reason=reason,
+        process_cleanup=outcome.cleanup,
     )

@@ -63,7 +63,7 @@ class TestRunSpecImmutability:
         document = RunSpec(**spec_kwargs(tmp_path)).model_dump(mode="json")
         assert document["parameters"] == {"platoon": {"size": 4, "ids": ["a", "b"]}}
         assert document["argv"] == ["sim", "--seed", "42"]
-        assert document["contract_version"] == "1.0.0"
+        assert document["contract_version"] == "1.1.0"
         assert RunSpec.model_validate(document) == RunSpec(**spec_kwargs(tmp_path))
 
 

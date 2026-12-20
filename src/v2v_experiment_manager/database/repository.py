@@ -3,11 +3,13 @@
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import delete, select
+from typing import Any
+
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from v2v_experiment_manager.database import models as m
-from v2v_experiment_manager.domain.enums import TERMINAL_STATUSES, RunStatus
+from v2v_experiment_manager.domain.enums import TERMINAL_STATUSES, CleanupStatus, IntegrityStatus, RunStatus
 from v2v_experiment_manager.errors import DatabaseError
 
 
@@ -25,6 +27,40 @@ class ExperimentRepository:
         for column in ("name", "description", "configuration_version", "enabled", "parameters", "source_sha256", "updated_at"):
             setattr(existing, column, getattr(scenario, column))
         return existing
+
+    def register_scenario_version(self, version: m.ScenarioVersion) -> m.ScenarioVersion:
+        """Store an immutable scenario version; return the existing row if this content is already known.
+
+        A declared version label that already belongs to different content is refused: the label
+        would otherwise silently stand for two different definitions.
+        """
+        existing = self.session.get(m.ScenarioVersion, version.scenario_version_id)
+        if existing is not None:
+            if existing.content_sha256 != version.content_sha256:
+                raise DatabaseError(f"scenario version id collision for {version.scenario_version_id}")
+            return existing
+        clash = self.session.scalar(
+            select(m.ScenarioVersion).where(
+                m.ScenarioVersion.scenario_id == version.scenario_id,
+                m.ScenarioVersion.declared_version == version.declared_version,
+            )
+        )
+        if clash is not None:
+            raise DatabaseError(
+                f"scenario {version.scenario_id} configuration_version {version.declared_version!r} is already registered "
+                f"with different content ({clash.scenario_version_id}); declare a new configuration_version"
+            )
+        self.session.add(version)
+        self.session.flush()
+        return version
+
+    def get_scenario_version(self, scenario_version_id: str) -> m.ScenarioVersion | None:
+        return self.session.get(m.ScenarioVersion, scenario_version_id)
+
+    def scenario_versions(self, scenario_id: str) -> list[m.ScenarioVersion]:
+        return list(self.session.scalars(
+            select(m.ScenarioVersion).where(m.ScenarioVersion.scenario_id == scenario_id).order_by(m.ScenarioVersion.created_at)
+        ))
 
     def add_run(self, run: m.Run, configuration: m.RunConfiguration, environment: m.EnvironmentSnapshot) -> None:
         if self.session.get(m.Run, run.run_id) is not None:
@@ -46,6 +82,10 @@ class ExperimentRepository:
         failure_reason: str | None,
         manifest_sha256: str | None,
         artifacts: Sequence[m.Artifact],
+        cleanup_status: CleanupStatus | None = None,
+        process_cleanup: dict[str, Any] | None = None,
+        integrity_status: IntegrityStatus | None = None,
+        integrity_reasons: list[str] | None = None,
     ) -> m.Run:
         """Record the terminal state of a run. A finished run cannot be finished again."""
         run = self.session.get(m.Run, run_id)
@@ -59,8 +99,30 @@ class ExperimentRepository:
         run.started_at, run.ended_at, run.duration_s = started_at, ended_at, duration_s
         run.return_code, run.timed_out, run.failure_reason = return_code, timed_out, failure_reason
         run.manifest_sha256 = manifest_sha256
+        run.cleanup_status = cleanup_status.value if cleanup_status else None
+        run.process_cleanup = process_cleanup
+        run.integrity_status = integrity_status.value if integrity_status else None
+        run.integrity_reasons = integrity_reasons
         self.session.add_all(artifacts)
         return run
+
+    def add_execution_messages(self, messages: Sequence[m.ExecutionMessage]) -> int:
+        """Add messages that are not yet recorded (same run, source, origin, line and text); return how many were new."""
+        added = 0
+        for message in messages:
+            exists = self.session.scalar(select(func.count()).select_from(m.ExecutionMessage).where(
+                m.ExecutionMessage.run_id == message.run_id, m.ExecutionMessage.source == message.source,
+                m.ExecutionMessage.origin == message.origin, m.ExecutionMessage.message == message.message,
+                (m.ExecutionMessage.line_number == message.line_number) if message.line_number is not None
+                else m.ExecutionMessage.line_number.is_(None),
+            ))
+            if not exists:
+                self.session.add(message)
+                added += 1
+        return added
+
+    def execution_messages(self, run_id: str) -> list[m.ExecutionMessage]:
+        return list(self.session.scalars(select(m.ExecutionMessage).where(m.ExecutionMessage.run_id == run_id).order_by(m.ExecutionMessage.id)))
 
     def get_run(self, run_id: str) -> m.Run | None:
         return self.session.get(m.Run, run_id)

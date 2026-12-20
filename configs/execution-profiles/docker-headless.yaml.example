@@ -1,0 +1,44 @@
+# Execution Profile Example — Headless Docker execution of project scenarios (scripts/run.sh)
+#
+# Runs the project's actual scenario runner inside the user's configured Docker container
+# in headless mode (gui_mode: none). No X11 or noVNC display is required.
+
+id: docker-headless
+schema_version: "1.0.0"
+description: "Headless Docker execution using the simulation repository's scripts/run.sh"
+environment: null
+backend: docker
+working_directory: "{install:simulation_repo}"
+output_directory: "{output_dir}"
+gui_mode: none
+timeout_s: 3600
+terminate_grace_s: 10
+
+termination_policy:
+  signal: SIGTERM
+  grace_s: 10
+  kill_descendants: true
+
+logging:
+  capture_stdout: true
+  capture_stderr: true
+  level: INFO
+
+environment_overrides: {}
+
+init_steps: []
+
+validation_commands:
+  - description: "Verify scripts/run.sh is executable"
+    argv: ["test", "-x", "./scripts/run.sh"]
+
+# Explicit executable + argument array (no ambiguous shell string parsing).
+command:
+  executable: "./scripts/run.sh"
+  arguments:
+    - "--scenario"
+    - "{scenario_id}"
+    - "--seed"
+    - "{seed}"
+    - "--output-dir"
+    - "{output_dir}"

@@ -21,6 +21,11 @@ if sys.argv[1] == "inspect":
     if not os.path.exists(path):
         print("Error: No such container", file=sys.stderr); sys.exit(1)
     print(open(path).read()); sys.exit(0)
+if sys.argv[1] == "exec" and "cleanup" in sys.argv:
+    # run-scoped container cleanup (CONTAINER_CLEANUP_SCRIPT): report what the state file says
+    leftover = open(os.path.join(state, "leftover")).read().split() if os.path.exists(os.path.join(state, "leftover")) else []
+    survivors = open(os.path.join(state, "survivors")).read().split() if os.path.exists(os.path.join(state, "survivors")) else []
+    print("found " + " ".join(leftover)); print("survivors " + " ".join(survivors)); sys.exit(1 if survivors else 0)
 if sys.argv[1] == "exec":
     behaviour = open(os.path.join(state, "behaviour")).read().strip() if os.path.exists(os.path.join(state, "behaviour")) else "ok"
     if behaviour == "sleep":
@@ -110,9 +115,13 @@ class TestExecution:
         result = runner.execute(spec)
         assert result.status is RunStatus.COMPLETED and result.backend is BackendName.DOCKER
         assert result.stdout_path.read_text() == "container says hi\n"
-        assert calls(state)[-1] == [
-            "exec", "--workdir", "/workspace/sim", "--env", "OMNETPP_OPTS=-u Cmdenv", "sim-container", "./run.sh", "--seed", "1",
+        assert calls(state)[-2] == [
+            "exec", "--workdir", "/workspace/sim", "--env", "OMNETPP_OPTS=-u Cmdenv", "--env", "V2V_EM_RUN_ID=run-1",
+            "sim-container", "./run.sh", "--seed", "1",
         ]
+        cleanup_call = calls(state)[-1]
+        assert cleanup_call[:4] == ["exec", "sim-container", "sh", "-c"] and cleanup_call[-2:] == ["V2V_EM_RUN_ID=run-1", "1"]
+        assert result.process_cleanup.status == "verified"
 
     def test_host_environment_is_not_forwarded(self, docker_env):
         runner, *_ = docker_env
@@ -126,9 +135,27 @@ class TestExecution:
         (state / "behaviour").write_text("sleep")
         out = data / "experiments" / "SCN-001" / "run-2"
         out.mkdir()
+        (state / "leftover").write_text("101 102")
         result = runner.execute(spec_for(data, sim, run_id="run-2", output_directory=out, timeout_s=0.5))
         assert result.status is RunStatus.TIMED_OUT
-        assert "process inside the container may still be running" in result.failure_reason
+        # The container processes of the run are terminated by marker and reported.
+        assert result.process_cleanup.status == "verified" and result.process_cleanup.leftover_after_exit >= 2
+        assert any("container pids 101 102" in s for s in result.process_cleanup.signals)
+
+    def test_container_survivor_makes_cleanup_failed(self, docker_env):
+        runner, state, data, sim = docker_env
+        (state / "leftover").write_text("101")
+        (state / "survivors").write_text("101")
+        result = runner.execute(spec_for(data, sim))
+        assert result.status is RunStatus.COMPLETED  # the exit code is preserved ...
+        assert result.process_cleanup.status == "failed"  # ... but the run is not shown to be clean
+        assert result.process_cleanup.survivors == ("container pid 101",)
+
+    def test_unusable_cleanup_report_is_unverified(self, docker_env, monkeypatch):
+        runner, state, data, sim = docker_env
+        assert runner.terminate_run_in_container("run-x").status == "verified"
+        broken = DockerExecRunner(runner.config.model_copy(update={"executable": "/nonexistent/docker"}))
+        assert broken.terminate_run_in_container("run-x").status == "unverified"
 
     def test_unmapped_output_directory_fails_before_starting(self, docker_env, tmp_path):
         runner, state, data, sim = docker_env

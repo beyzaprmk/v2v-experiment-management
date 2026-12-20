@@ -1,0 +1,81 @@
+# User Environment Profile Example — Profile B (Independent Headless Docker Environment)
+#
+# ILLUSTRATIVE TEMPLATE ONLY — replace all placeholder values with User B's real machine values.
+# Copy to configs/local/environment.yaml and customize without modifying Python source code.
+
+id: user-b
+schema_version: "1.0.0"
+description: "Illustrative headless Linux/Docker environment (no XQuartz or GUI dependency)"
+backend: docker
+
+host_platform:
+  os: linux
+  arch: x86_64
+
+shell: "/bin/bash"
+working_directory: "/sim/work"
+
+docker:
+  executable: "${V2V_DOCKER_BIN:-docker}"
+  container: "${V2V_DOCKER_CONTAINER:-v2v-sim-user-b-example}"
+  image: "ubuntu:24.04"
+  reuse_policy: require_running
+  lifecycle_policy: external_managed
+  working_directory: "/sim/work"
+  exec_user: "${V2V_DOCKER_USER:-simuser}"
+  path_mappings:
+    - host: "${EXPERIMENT_DATA_PATH}"
+      container: "${V2V_DOCKER_DATA_PATH:-/sim/data}"
+    - host: "${V2V_SIMULATION_REPOSITORY:-/tmp/example-sim-repo}"
+      container: "${V2V_DOCKER_SIMULATION_PATH:-/sim/repo}"
+  mount_assumptions:
+    - "/sim/data must be bind-mounted to EXPERIMENT_DATA_PATH"
+    - "/sim/repo must be bind-mounted to V2V_SIMULATION_REPOSITORY"
+
+installation_paths:
+  sumo: "/usr/local/sumo-1.22.0"
+  omnetpp: "/usr/local/omnetpp-6.2.0"
+  veins: "/usr/local/veins-5.3.1"
+  plexe: "/usr/local/plexe-3.2"
+  simulation_repo: "{install:simulation_repo_root}"
+  simulation_repo_root: "${V2V_DOCKER_SIMULATION_PATH:-/sim/repo}"
+
+dependency_versions:
+  sumo: "1.22.0"
+  omnetpp: "6.2.0"
+  veins: "5.3.1"
+  plexe: "3.2"
+
+environment:
+  SUMO_HOME: "{install:sumo}"
+  OMNETPP_ROOT: "{install:omnetpp}"
+  VEINS_HOME: "{install:veins}"
+  PLEXE_HOME: "{install:plexe}"
+  QT_QPA_PLATFORM: "offscreen"
+
+gui:
+  provider: none
+  display: null
+  xquartz_required: false
+  extra_env: {}
+
+init_steps:
+  - description: "Export SUMO toolchain PATH"
+    shell: 'export PATH="$SUMO_HOME/bin:$SUMO_HOME/tools:$PATH"'
+  - description: "Initialize OMNeT++ toolchain once per session"
+    working_directory: "{install:omnetpp}"
+    shell: "source ./setenv -q"
+    once_per_session: true
+
+validation_commands:
+  - description: "Check SUMO binary"
+    argv: ["sumo", "--version"]
+  - description: "Check opp_run binary"
+    argv: ["opp_run", "-v"]
+
+protected_keys:
+  - docker
+  - backend
+  - shell
+  - gui
+  - installation_paths

@@ -38,6 +38,8 @@ execution:
   backend: local            # local | docker  (overridden by configs/environment/*.yaml)
   timeout_s: 3600           # wall-clock seconds per run
   terminate_grace_s: 10     # SIGTERM -> SIGKILL grace period
+  quiescence_s: 1.0         # run directory must be unchanged this long before artifacts are hashed
+  quiescence_timeout_s: 30  # give up (integrity recorded as unverified) after this long
   # The simulation's command line has NOT been confirmed yet; it must be configured before
   # `run` can be used. Placeholders: {run_id} {scenario_id} {seed} {output_dir}
   # ({output_dir} is the run's empty simulation/ sub-directory, not the run directory itself)

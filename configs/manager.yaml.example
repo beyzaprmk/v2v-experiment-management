@@ -1,0 +1,77 @@
+# Global Manager Configuration (Example Template)
+#
+# Copy or adapt this file for global application settings.
+# Do NOT place individual users' Docker container names, machine-specific installation paths,
+# display settings, or simulation commands here. Those belong in:
+#   - configs/environments/<user>.yaml  (or configs/local/environment.yaml)
+#   - configs/execution-profiles/<profile>.yaml
+#
+# ${VAR} is expanded from the environment (error if unset); ${VAR:-default} supplies a default.
+
+config_version: 1
+schema_version: "1.0.0"
+
+configuration:
+  # Directories relative to the repository root (or absolute paths).
+  environments_dir: "configs/environments"
+  execution_profiles_dir: "configs/execution-profiles"
+  scenarios_dir: "configs/scenarios"
+  schemas_dir: "configs/schemas"
+  # Default profile IDs used when not overridden via CLI flags or local config.
+  default_environment: "${V2V_EM_ENVIRONMENT:-user-a}"
+  default_execution_profile: "${V2V_EM_EXECUTION_PROFILE:-docker-headless}"
+  # Git-ignored local overrides (automatically loaded if present).
+  local_environment_path: "configs/local/environment.yaml"
+  local_overrides_path: "configs/local/execution-overrides.yaml"
+
+storage:
+  # Must be absolute and outside every Git repository.
+  root: "${EXPERIMENT_DATA_PATH}"
+  database:
+    path: "database/experiments.sqlite"
+  experiments:
+    path: "experiments"
+  archives:
+    path: "archives"
+  backups:
+    path: "backups"
+  temporary:
+    path: "temporary"
+
+simulation:
+  # Absolute host path of the v2v-platooning-simulation checkout.
+  repository_path: "${V2V_SIMULATION_REPOSITORY:-}"
+  # Refuse to run against uncommitted simulation changes unless explicitly allowed.
+  allow_dirty: false
+
+execution:
+  # Global fallback backend and operational timeouts (overridden by user environment / profile).
+  backend: docker
+  timeout_s: 3600
+  terminate_grace_s: 10
+  quiescence_s: 1.0
+  quiescence_timeout_s: 30
+  command: null
+  working_directory: "."
+  environment_allowlist: [PATH, LANG, LC_ALL, SUMO_HOME]
+  environment: {}
+
+defaults:
+  parameters: {}
+  seed: 0
+
+logging:
+  level: INFO
+  format: text
+
+provenance:
+  expected_versions:
+    sumo: "1.22.0"
+    omnetpp: "6.2.0"
+    veins: "5.3.1"
+    plexe: "3.2"
+    python: "3.12"
+  tool_version_commands:
+    sumo: ["sumo", "--version"]
+    omnetpp: ["opp_run", "-v"]
+  tool_timeout_s: 10

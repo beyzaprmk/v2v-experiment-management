@@ -1,0 +1,13 @@
+# Machine-independent experiment scenario definition: SCN-001
+#
+# Contains NO Docker container names, host paths, XQuartz settings, installation paths,
+# or user-specific initialization commands. References an execution profile by ID.
+
+schema_version: "1.0.0"
+scenario_id: SCN-001
+name: "Baseline CACC Platooning"
+description: "Baseline CACC steady-state platooning scenario executed via the simulation repository's BaselineCACC configuration."
+configuration_version: "1"
+enabled: true
+execution_profile: docker-headless
+parameters: {}

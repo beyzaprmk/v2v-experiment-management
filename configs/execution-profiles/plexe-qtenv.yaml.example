@@ -1,0 +1,48 @@
+# Execution Profile Example — Documented Plexe Platooning Qtenv Example
+#
+# Separate from the project's SCN-001 runner (scripts/run.sh).
+# Runs the built-in Plexe platooning example in /opt/plexe-3.2/examples/platooning with Qtenv.
+
+id: plexe-qtenv
+schema_version: "1.0.0"
+description: "Built-in Plexe platooning example with OMNeT++ Qtenv GUI"
+environment: null
+backend: docker
+working_directory: "{install:plexe_platooning_example}"
+output_directory: "{output_dir}"
+gui_mode: x11
+timeout_s: 3600
+terminate_grace_s: 10
+
+termination_policy:
+  signal: SIGTERM
+  grace_s: 10
+  kill_descendants: true
+
+logging:
+  capture_stdout: true
+  capture_stderr: true
+  level: INFO
+
+environment_overrides: {}
+
+init_steps: []
+
+validation_commands:
+  - description: "Verify Plexe example run script exists"
+    argv: ["test", "-x", "./run"]
+  - description: "Verify omnetpp.ini exists"
+    argv: ["test", "-f", "omnetpp.ini"]
+
+command:
+  executable: "./run"
+  arguments:
+    - "-v"
+    - "-u"
+    - "Qtenv"
+    - "-f"
+    - "omnetpp.ini"
+    - "-c"
+    - "Platooning"
+    - "-r"
+    - "{seed}"

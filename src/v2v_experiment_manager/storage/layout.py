@@ -24,6 +24,7 @@ from v2v_experiment_manager.errors import StorageError
 from v2v_experiment_manager.utils.ids import validate_identifier
 
 MANIFEST_FILE = "run_manifest.json"
+EXECUTION_PLAN_FILE = "execution_plan.json"
 STDOUT_FILE = "stdout.log"
 STDERR_FILE = "stderr.log"
 INTEGRITY_FILE = "artifacts.sha256"
@@ -40,6 +41,10 @@ class RunPaths:
     @property
     def manifest(self) -> Path:
         return self.root / MANIFEST_FILE
+
+    @property
+    def execution_plan(self) -> Path:
+        return self.root / EXECUTION_PLAN_FILE
 
     @property
     def stdout(self) -> Path:

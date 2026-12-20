@@ -56,7 +56,7 @@ def env_row(run_id="run-1"):
 
 class TestMigrations:
     def test_upgrade_creates_schema_at_head(self, db_path):
-        assert current_revision(db_path) == head_revision() == "0001"
+        assert current_revision(db_path) == head_revision() == "0002"
         require_current(db_path)
         engine = create_sqlite_engine(db_path)
         try:
@@ -85,12 +85,16 @@ class TestMigrations:
         with uow() as repo:
             assert repo.session.get(m.Scenario, "SCN-001") is not None
 
-    def test_downgrade_of_initial_schema_is_refused(self, db_path):
+    def test_downgrade_is_refused(self, db_path):
+        # Neither revision can be downgraded: both would delete experiment records.
         from alembic import command
 
         with pytest.raises(RuntimeError, match="refusing to downgrade"):
             command.downgrade(alembic_config(db_path), "base")
-        assert current_revision(db_path) == "0001"
+        assert current_revision(db_path) == "0002"
+        with pytest.raises(RuntimeError, match="refusing to downgrade"):
+            command.downgrade(alembic_config(db_path), "0001")
+        assert current_revision(db_path) == "0002"
 
     def test_require_current_on_missing_database(self, tmp_path):
         with pytest.raises(DatabaseError, match="run 'db upgrade'"):

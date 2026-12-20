@@ -9,7 +9,14 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeFloat, PositiveFloat, model_validator
 
 from v2v_experiment_manager.contracts.version import CONTRACT_VERSION
-from v2v_experiment_manager.domain.enums import TERMINAL_STATUSES, BackendName, RunStatus
+from v2v_experiment_manager.domain.enums import (
+    TERMINAL_STATUSES,
+    AttemptReason,
+    BackendName,
+    CleanupStatus,
+    RunKind,
+    RunStatus,
+)
 from v2v_experiment_manager.domain.fields import (
     AbsolutePath,
     FrozenJsonMapping,
@@ -28,12 +35,14 @@ class _Frozen(BaseModel):
 class ExperimentScenario(_Frozen):
     """An experiment scenario definition as loaded from a scenario YAML file."""
 
+    schema_version: str | None = None
     scenario_id: Identifier
     name: str = Field(min_length=1)
     description: str = ""
     parameters: FrozenJsonMapping = Field(default_factory=dict)
     configuration_version: str = Field(min_length=1)
     enabled: bool = True
+    execution_profile: Identifier | None = None
 
 
 class RunSpec(_Frozen):
@@ -44,7 +53,7 @@ class RunSpec(_Frozen):
     (Docker) translate them explicitly.
     """
 
-    contract_version: Literal["1.0.0"] = CONTRACT_VERSION
+    contract_version: Literal["1.1.0"] = CONTRACT_VERSION
     run_id: Identifier
     scenario_id: Identifier
     seed: int = Field(ge=0, le=MAX_SEED)
@@ -57,10 +66,58 @@ class RunSpec(_Frozen):
     timeout_s: PositiveFloat
 
 
+class ProcessCleanup(_Frozen):
+    """What was found and done after the main process of a run exited, and whether it is proven gone."""
+
+    status: CleanupStatus
+    scope: str = Field(min_length=1, description="What the cleanup covered, e.g. the local process group.")
+    leftover_after_exit: int = Field(default=0, ge=0)
+    signals: tuple[str, ...] = ()
+    survivors: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _survivors_mean_failure(self) -> "ProcessCleanup":
+        if self.survivors and self.status is not CleanupStatus.FAILED:
+            raise ValueError("a cleanup with survivors must have status 'failed'")
+        return self
+
+
+class RunAttempt(_Frozen):
+    """Where a run sits in the experiment structure. Non-scientific runs carry only ``run_kind``."""
+
+    run_kind: RunKind
+    experiment_id: Identifier | None = None
+    configuration_id: Identifier | None = None
+    repetition_id: Identifier | None = None
+    repetition_index: int | None = Field(default=None, ge=0)
+    attempt_number: int | None = Field(default=None, ge=1)
+    attempt_reason: AttemptReason | None = None
+    previous_run_id: Identifier | None = None
+    rationale: str | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "RunAttempt":
+        linked = (self.experiment_id, self.configuration_id, self.repetition_id, self.repetition_index,
+                  self.attempt_number, self.attempt_reason)
+        if self.run_kind is RunKind.SCIENTIFIC:
+            if any(value is None for value in linked):
+                raise ValueError("a scientific run requires experiment, configuration, repetition and attempt")
+            if (self.attempt_reason is AttemptReason.INITIAL) != (self.previous_run_id is None):
+                raise ValueError("exactly the non-initial attempts reference a previous run")
+            if (self.attempt_reason is AttemptReason.INITIAL) != (self.attempt_number == 1):
+                raise ValueError("attempt 1 is the initial attempt, and only it")
+            if self.attempt_reason is AttemptReason.MANUAL_RERUN and not (self.rationale or "").strip():
+                raise ValueError("a manual rerun requires a rationale")
+        elif any(value is not None for value in (*linked, self.previous_run_id)):
+            raise ValueError(f"a {self.run_kind.value} run does not belong to an experiment repetition")
+        return self
+
+
 class RunResult(_Frozen):
     """Structured outcome of one execution; identical shape for every backend."""
 
-    contract_version: Literal["1.0.0"] = CONTRACT_VERSION
+    contract_version: Literal["1.1.0"] = CONTRACT_VERSION
     run_id: Identifier
     backend: BackendName
     status: RunStatus
@@ -74,6 +131,7 @@ class RunResult(_Frozen):
     manifest_path: Path | None = None
     artifact_paths: tuple[Path, ...] = ()
     failure_reason: str | None = None
+    process_cleanup: ProcessCleanup | None = None
 
     @model_validator(mode="after")
     def _check_consistency(self) -> "RunResult":
@@ -89,7 +147,12 @@ class RunResult(_Frozen):
 
 
 __all__ = [
+    "AttemptReason",
     "BackendName",
+    "CleanupStatus",
+    "ProcessCleanup",
+    "RunAttempt",
+    "RunKind",
     "ExperimentScenario",
     "MAX_SEED",
     "RunResult",

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:v2v-experiment-management:config:1.0.0:scenario",
+  "title": "Experiment Scenario Definition",
+  "description": "Machine-independent experiment scenario specification. Must not contain Docker container names, host paths, display settings, or user-specific initialization commands.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scenario_id", "name", "configuration_version"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "scenario_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
+    "name": {"type": "string", "minLength": 1},
+    "description": {"type": "string"},
+    "configuration_version": {"type": "string", "minLength": 1},
+    "enabled": {"type": "boolean"},
+    "execution_profile": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
+    "parameters": {"type": "object"}
+  }
+}

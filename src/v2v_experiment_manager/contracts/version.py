@@ -4,5 +4,5 @@ Bump this (and add ``schemas/v<MAJOR>/`` for breaking changes) whenever any sche
 ``schemas/`` changes. ``tests/test_contracts.py`` checks that every schema declares it.
 """
 
-CONTRACT_VERSION = "1.0.0"
+CONTRACT_VERSION = "1.1.0"
 CONTRACT_MAJOR = CONTRACT_VERSION.split(".", 1)[0]

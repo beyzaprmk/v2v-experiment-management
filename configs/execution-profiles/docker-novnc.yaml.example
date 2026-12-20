@@ -1,0 +1,43 @@
+# Execution Profile Example — Docker noVNC browser-based GUI execution
+#
+# Requires an environment profile configured with gui.provider: novnc and a reachable noVNC service.
+# Never silently downgrades to headless if noVNC is unconfigured or unavailable.
+
+id: docker-novnc
+schema_version: "1.0.0"
+description: "Docker execution with browser-based noVNC display provider"
+environment: null
+backend: docker
+working_directory: "{install:simulation_repo}"
+output_directory: "{output_dir}"
+gui_mode: novnc
+timeout_s: 3600
+terminate_grace_s: 10
+
+termination_policy:
+  signal: SIGTERM
+  grace_s: 10
+  kill_descendants: true
+
+logging:
+  capture_stdout: true
+  capture_stderr: true
+  level: INFO
+
+environment_overrides: {}
+
+init_steps: []
+
+validation_commands:
+  - description: "Verify scripts/run.sh is executable"
+    argv: ["test", "-x", "./scripts/run.sh"]
+
+command:
+  executable: "./scripts/run.sh"
+  arguments:
+    - "--scenario"
+    - "{scenario_id}"
+    - "--seed"
+    - "{seed}"
+    - "--output-dir"
+    - "{output_dir}"

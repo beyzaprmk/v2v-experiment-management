@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:v2v-experiment-management:config:1.0.0:environment",
+  "title": "User Environment Profile",
+  "description": "Machine- and user-specific execution environment configuration (Docker container, paths, shell init, GUI provider, validation).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "schema_version", "backend", "shell", "working_directory", "gui"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "description": {"type": "string"},
+    "backend": {"enum": ["docker", "local"]},
+    "host_platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "os": {"enum": ["macos", "linux", "windows", "any"]},
+        "arch": {"type": ["string", "null"]}
+      }
+    },
+    "shell": {"type": "string", "minLength": 1},
+    "working_directory": {"type": "string", "minLength": 1},
+    "docker": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["executable", "container", "working_directory", "reuse_policy", "lifecycle_policy"],
+          "properties": {
+            "executable": {"type": "string", "minLength": 1},
+            "container": {"type": "string", "minLength": 1},
+            "image": {"type": ["string", "null"]},
+            "reuse_policy": {"enum": ["reuse_existing", "require_running"]},
+            "lifecycle_policy": {"enum": ["external_managed", "never_stop"]},
+            "working_directory": {"type": "string", "minLength": 1},
+            "exec_user": {"type": ["string", "null"]},
+            "path_mappings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["host", "container"],
+                "properties": {
+                  "host": {"type": "string", "minLength": 1},
+                  "container": {"type": "string", "minLength": 1}
+                }
+              }
+            },
+            "mount_assumptions": {
+              "type": "array",
+              "items": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    },
+    "installation_paths": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "dependency_versions": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "gui": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider"],
+      "properties": {
+        "provider": {"enum": ["none", "x11", "novnc"]},
+        "display": {"type": ["string", "null"]},
+        "xquartz_required": {"type": "boolean"},
+        "novnc_url": {"type": ["string", "null"]},
+        "novnc_port": {"type": ["integer", "null"], "minimum": 1, "maximum": 65535},
+        "extra_env": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    "init_steps": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/command_step"}
+    },
+    "validation_commands": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/command_step"}
+    },
+    "protected_keys": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    }
+  },
+  "$defs": {
+    "command_step": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {"type": "string"},
+        "argv": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "shell": {"type": "string", "minLength": 1},
+        "working_directory": {"type": ["string", "null"]},
+        "once_per_session": {"type": "boolean"},
+        "allow_failure": {"type": "boolean"}
+      },
+      "oneOf": [
+        {"required": ["argv"]},
+        {"required": ["shell"]}
+      ]
+    }
+  }
+}

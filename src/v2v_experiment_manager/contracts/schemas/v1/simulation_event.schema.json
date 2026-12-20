@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:v2v-experiment-management:contracts:1.0.0:simulation_event",
+  "$id": "urn:v2v-experiment-management:contracts:1.1.0:simulation_event",
   "title": "Simulation event",
   "description": "One record of events.jsonl (Python model: eventlog.models.SimulationEvent). Exactly one JSON object per line. Simulation time and wall-clock time are separate fields and are never derived from each other. Whether the simulation emits these events is UNVERIFIED; the experiment manager can write them itself.",
-  "x-contract-version": "1.0.0",
+  "x-contract-version": "1.1.0",
   "type": "object",
   "additionalProperties": false,
   "required": ["event_id", "run_id", "component", "event_type", "severity"],

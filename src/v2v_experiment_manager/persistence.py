@@ -4,12 +4,14 @@ Lives outside ``database`` so the database layer does not depend on manifest, ve
 or assessment modules.
 """
 
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
 from v2v_experiment_manager.artifacts.index import ArtifactRecord
 from v2v_experiment_manager.assessment.models import AssessmentRecord, UncertaintyRecord
 from v2v_experiment_manager.database import models as m
+from v2v_experiment_manager.domain.enums import MessageSeverity, MessageSource
 from v2v_experiment_manager.domain.fields import thaw
 from v2v_experiment_manager.manifest.models import RunManifest
 from v2v_experiment_manager.scenario.loader import LoadedScenario
@@ -31,8 +33,34 @@ def scenario_row(loaded: LoadedScenario, now: datetime) -> m.Scenario:
     )
 
 
+def scenario_version_row(loaded: LoadedScenario, now: datetime, source_revision: dict | None = None) -> m.ScenarioVersion:
+    s = loaded.scenario
+    return m.ScenarioVersion(
+        scenario_version_id=loaded.version_id,
+        scenario_id=s.scenario_id,
+        declared_version=s.configuration_version,
+        content_sha256=loaded.content_sha256,
+        definition=s.model_dump(mode="json"),
+        source_path=str(loaded.source_path) if loaded.source_path else None,
+        source_sha256=loaded.source_sha256,
+        source_revision=source_revision,
+        created_at=now,
+    )
+
+
+def manager_message_rows(
+    run_id: str, messages: Iterable[tuple[MessageSeverity, str, str]], now: datetime
+) -> list[m.ExecutionMessage]:
+    return [
+        m.ExecutionMessage(run_id=run_id, source=MessageSource.MANAGER.value, severity=severity.value,
+                           origin=origin, line_number=None, message=text, recorded_at=now)
+        for severity, origin, text in messages
+    ]
+
+
 def run_rows(manifest: RunManifest, run_directory: Path) -> tuple[m.Run, m.RunConfiguration, m.EnvironmentSnapshot]:
     request = manifest.request
+    attempt = manifest.attempt
     run = m.Run(
         run_id=manifest.run_id,
         scenario_id=manifest.scenario_id,
@@ -41,6 +69,15 @@ def run_rows(manifest: RunManifest, run_directory: Path) -> tuple[m.Run, m.RunCo
         backend=manifest.backend.name.value,
         run_directory=str(run_directory),
         created_at=manifest.created_at,
+        run_kind=attempt.run_kind.value,
+        experiment_id=attempt.experiment_id,
+        configuration_id=attempt.configuration_id,
+        repetition_id=attempt.repetition_id,
+        attempt_number=attempt.attempt_number,
+        attempt_reason=attempt.attempt_reason.value if attempt.attempt_reason else None,
+        previous_run_id=attempt.previous_run_id,
+        attempt_rationale=attempt.rationale,
+        scenario_version_id=manifest.scenario.version_id,
     )
     configuration = m.RunConfiguration(
         run_id=manifest.run_id,

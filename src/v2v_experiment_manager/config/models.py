@@ -107,6 +107,10 @@ class ExecutionConfig(_Strict):
     backend: BackendName
     timeout_s: PositiveFloat
     terminate_grace_s: PositiveFloat = 10.0
+    # Before hashing, the run directory must be unchanged for quiescence_s (checked repeatedly,
+    # at most quiescence_timeout_s). These are operational settings, not experiment parameters.
+    quiescence_s: PositiveFloat = 1.0
+    quiescence_timeout_s: PositiveFloat = 30.0
     command: tuple[str, ...] | None = None
     working_directory: Path = Path(".")
     environment_allowlist: tuple[str, ...] = ()
@@ -165,8 +169,28 @@ class ProvenanceConfig(_Strict):
         return value
 
 
+class ConfigurationPathsConfig(_Strict):
+    """Directory and default-reference settings for multi-user configuration resolution."""
+
+    environments_dir: Path = Path("configs/environments")
+    execution_profiles_dir: Path = Path("configs/execution-profiles")
+    scenarios_dir: Path = Path("configs/scenarios")
+    schemas_dir: Path = Path("configs/schemas")
+    default_environment: str | None = None
+    default_execution_profile: str | None = None
+    local_environment_path: Path | None = Path("configs/local/environment.yaml")
+    local_overrides_path: Path | None = Path("configs/local/execution-overrides.yaml")
+
+    @field_validator("default_environment", "default_execution_profile", mode="before")
+    @classmethod
+    def _empty_str_is_none(cls, value: Any) -> Any:
+        return None if value in ("", None) else value
+
+
 class AppConfig(_Strict):
     config_version: Literal[1]
+    schema_version: str = "1.0.0"
+    configuration: ConfigurationPathsConfig = ConfigurationPathsConfig()
     storage: StorageConfig
     simulation: SimulationConfig = SimulationConfig()
     execution: ExecutionConfig

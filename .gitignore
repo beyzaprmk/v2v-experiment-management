@@ -17,3 +17,9 @@ dist/
 
 # OS files
 .DS_Store
+
+# Local user-specific configuration (never commit machine paths, container names, or secrets)
+configs/local/*.yaml
+configs/local/*.yml
+configs/local/environment.yaml
+configs/local/execution-overrides.yaml

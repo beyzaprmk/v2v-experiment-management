@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:v2v-experiment-management:contracts:1.0.0:run_request",
+  "$id": "urn:v2v-experiment-management:contracts:1.1.0:run_request",
   "title": "Run request",
   "description": "Immutable request to execute one simulation run (Python model: domain.models.RunSpec). Produced by the experiment manager. All paths are host paths; a backend that executes elsewhere translates them explicitly.",
-  "x-contract-version": "1.0.0",
+  "x-contract-version": "1.1.0",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,7 +11,7 @@
     "working_directory", "output_directory", "argv", "environment", "timeout_s"
   ],
   "properties": {
-    "contract_version": {"const": "1.0.0", "description": "Contract version of this document."},
+    "contract_version": {"const": "1.1.0", "description": "Contract version of this document."},
     "run_id": {
       "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
       "description": "Unique run identifier; used as a path component."

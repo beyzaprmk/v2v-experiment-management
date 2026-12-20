@@ -1,18 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:v2v-experiment-management:contracts:1.0.0:run_manifest",
+  "$id": "urn:v2v-experiment-management:contracts:1.1.0:run_manifest",
   "title": "Run manifest",
   "description": "Permanent provenance record of one run (Python model: manifest.models.RunManifest), stored as run_manifest.json in the run directory. Written before execution (status created/running) and atomically replaced after execution with the result and artifact index. Produced by the experiment manager.",
-  "x-contract-version": "1.0.0",
+  "x-contract-version": "1.1.0",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "contract_version", "run_id", "scenario_id", "seed", "status", "created_at", "updated_at",
+    "contract_version", "run_id", "scenario_id", "seed", "status", "attempt", "created_at", "updated_at",
     "scenario", "request", "result", "backend", "provenance", "environment", "configuration",
-    "contracts", "artifacts", "failure_reason"
+    "contracts", "artifacts", "integrity", "failure_reason"
   ],
   "properties": {
-    "contract_version": {"const": "1.0.0"},
+    "contract_version": {"const": "1.1.0"},
     "run_id": {"$ref": "#/$defs/identifier"},
     "scenario_id": {"$ref": "#/$defs/identifier"},
     "seed": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807},
@@ -22,7 +22,7 @@
     "scenario": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["scenario_id", "name", "description", "configuration_version", "enabled", "parameters", "source_path", "source_sha256"],
+      "required": ["scenario_id", "name", "description", "configuration_version", "enabled", "parameters", "source_path", "source_sha256", "version_id", "content_sha256"],
       "properties": {
         "scenario_id": {"$ref": "#/$defs/identifier"},
         "name": {"type": "string", "minLength": 1},
@@ -31,12 +31,49 @@
         "enabled": {"type": "boolean"},
         "parameters": {"type": "object", "description": "Parameters as declared by the scenario (before merging defaults)."},
         "source_path": {"type": ["string", "null"], "description": "Scenario file the definition was loaded from, if any."},
-        "source_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+        "source_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "version_id": {"oneOf": [{"$ref": "#/$defs/identifier"}, {"type": "null"}], "description": "Added in 1.1.0. Scenario version identifier: <scenario_id>.<first 16 hex digits of content_sha256>."},
+        "content_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}], "description": "Added in 1.1.0. SHA-256 of the canonical JSON of the validated definition."}
       }
     },
-    "request": {"$ref": "urn:v2v-experiment-management:contracts:1.0.0:run_request"},
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Added in 1.1.0. Place of the run in the experiment structure. Only scientific runs belong to a repetition.",
+      "required": ["run_kind", "experiment_id", "configuration_id", "repetition_id", "repetition_index", "attempt_number", "attempt_reason", "previous_run_id", "rationale"],
+      "properties": {
+        "run_kind": {"enum": ["scientific", "infrastructure_validation", "ad_hoc"]},
+        "experiment_id": {"oneOf": [{"$ref": "#/$defs/identifier"}, {"type": "null"}]},
+        "configuration_id": {"oneOf": [{"$ref": "#/$defs/identifier"}, {"type": "null"}]},
+        "repetition_id": {"oneOf": [{"$ref": "#/$defs/identifier"}, {"type": "null"}]},
+        "repetition_index": {"type": ["integer", "null"], "minimum": 0},
+        "attempt_number": {"type": ["integer", "null"], "minimum": 1},
+        "attempt_reason": {"enum": ["initial", "retry", "manual_rerun", null]},
+        "previous_run_id": {"oneOf": [{"$ref": "#/$defs/identifier"}, {"type": "null"}]},
+        "rationale": {"type": ["string", "null"]}
+      }
+    },
+    "integrity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "cleanup_status", "quiescent", "quiet_period_s", "reasons"],
+          "properties": {
+            "status": {"enum": ["verified", "unverified"], "description": "verified only if process cleanup is verified, the run directory was quiescent before hashing and unchanged while hashing."},
+            "cleanup_status": {"enum": ["verified", "failed", "unverified", null]},
+            "quiescent": {"type": ["boolean", "null"]},
+            "quiet_period_s": {"type": "number", "minimum": 0, "x-unit": "s"},
+            "reasons": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        {"type": "null"}
+      ],
+      "description": "Added in 1.1.0. Null until the artifacts have been indexed."
+    },
+    "request": {"$ref": "urn:v2v-experiment-management:contracts:1.1.0:run_request"},
     "result": {
-      "oneOf": [{"$ref": "urn:v2v-experiment-management:contracts:1.0.0:run_result"}, {"type": "null"}],
+      "oneOf": [{"$ref": "urn:v2v-experiment-management:contracts:1.1.0:run_result"}, {"type": "null"}],
       "description": "Null until execution has finished."
     },
     "backend": {

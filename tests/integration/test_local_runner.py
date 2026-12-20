@@ -207,9 +207,12 @@ def test_interrupt_terminates_child_and_reports_interrupted(tmp_path, out, make_
     calls = {"n": 0}
 
     def wait(self, timeout=None):
-        calls["n"] += 1
-        if calls["n"] == 1:
-            raise KeyboardInterrupt
+        # Only the stand-in's own wait is interrupted; the manager also runs short helper
+        # processes (the process-table reader of the descendant tracker).
+        if list(self.args) == [str(script)]:
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise KeyboardInterrupt
         return original_wait(self, timeout)
 
     monkeypatch.setattr(subprocess.Popen, "wait", wait)

@@ -1,0 +1,14 @@
+# Machine-independent experiment scenario definition example: SCN-001
+#
+# Scenarios are shared across all users and must never contain machine-specific paths,
+# Docker container names, display settings, or shell initialization commands.
+# Select how the scenario runs via `execution_profile` (overridable per-run via CLI).
+
+schema_version: "1.0.0"
+scenario_id: SCN-001
+name: "Baseline CACC Platooning"
+description: "Baseline CACC steady-state platooning scenario executed via the simulation repository's BaselineCACC configuration."
+configuration_version: "1"
+enabled: true
+execution_profile: docker-headless
+parameters: {}

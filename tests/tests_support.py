@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from v2v_experiment_manager.contracts import registry
-from v2v_experiment_manager.domain.enums import BackendName, RunStatus
-from v2v_experiment_manager.domain.models import ExperimentScenario, RunResult, RunSpec
+from v2v_experiment_manager.domain.enums import BackendName, RunKind, RunStatus
+from v2v_experiment_manager.domain.models import ExperimentScenario, RunAttempt, RunResult, RunSpec
 from v2v_experiment_manager.manifest.models import (
     BackendInfo,
     ConfigSourceRecord,
@@ -44,6 +44,7 @@ def sample_manifest(tmp_path: Path, *, finished: bool = False) -> RunManifest:
     return RunManifest(
         run_id=spec.run_id, scenario_id=spec.scenario_id, seed=spec.seed,
         status=RunStatus.COMPLETED if finished else RunStatus.RUNNING,
+        attempt=RunAttempt(run_kind=RunKind.AD_HOC),
         created_at=T0, updated_at=T0 + timedelta(seconds=2),
         scenario=ScenarioRecord.from_scenario(
             ExperimentScenario(scenario_id="SCN-001", name="Test", configuration_version="1", parameters={"platoon_size": 4}),
@@ -55,5 +56,5 @@ def sample_manifest(tmp_path: Path, *, finished: bool = False) -> RunManifest:
         provenance=SourceProvenance(manager=git, simulation=git),
         environment=EnvironmentSnapshot(platform=collect_platform(), tool_versions={}),
         configuration=ConfigurationRecord(sources=(ConfigSourceRecord(path="/c.yaml", sha256=SHA),), effective_sha256=SHA),
-        contracts=ContractsRecord(version="1.0.0", schema_sha256=registry.schema_sha256()),
+        contracts=ContractsRecord(version="1.1.0", schema_sha256=registry.schema_sha256()),
     )

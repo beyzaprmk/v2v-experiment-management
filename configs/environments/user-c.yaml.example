@@ -1,0 +1,79 @@
+# User Environment Profile Example — Profile C (Independent Browser / noVNC GUI Environment)
+#
+# ILLUSTRATIVE TEMPLATE ONLY — replace all placeholder values with User C's real machine values.
+# Do NOT assume noVNC is pre-installed or running; configure novnc_url / novnc_port only when
+# your Docker/host setup actually provides a noVNC display service.
+
+id: user-c
+schema_version: "1.0.0"
+description: "Illustrative Docker environment using a configurable noVNC browser-based GUI provider"
+backend: docker
+
+host_platform:
+  os: any
+  arch: null
+
+shell: "/bin/bash"
+working_directory: "/srv/v2v"
+
+docker:
+  executable: "${V2V_DOCKER_BIN:-docker}"
+  container: "${V2V_DOCKER_CONTAINER:-v2v-sim-user-c-example}"
+  image: "ubuntu:24.04"
+  reuse_policy: reuse_existing
+  lifecycle_policy: external_managed
+  working_directory: "/srv/v2v"
+  exec_user: null
+  path_mappings:
+    - host: "${EXPERIMENT_DATA_PATH}"
+      container: "${V2V_DOCKER_DATA_PATH:-/srv/v2v/data}"
+  mount_assumptions:
+    - "/srv/v2v/data must be bind-mounted to EXPERIMENT_DATA_PATH"
+
+installation_paths:
+  sumo: "/opt/tools/sumo-1.22.0"
+  omnetpp: "/opt/tools/omnetpp-6.2.0"
+  veins: "/opt/tools/veins-5.3.1"
+  plexe: "/opt/tools/plexe-3.2"
+  simulation_repo: "${V2V_DOCKER_SIMULATION_PATH:-/srv/v2v/simulation}"
+
+dependency_versions:
+  sumo: "1.22.0"
+  omnetpp: "6.2.0"
+  veins: "5.3.1"
+  plexe: "3.2"
+
+environment:
+  SUMO_HOME: "{install:sumo}"
+  OMNETPP_ROOT: "{install:omnetpp}"
+  VEINS_HOME: "{install:veins}"
+  PLEXE_HOME: "{install:plexe}"
+
+gui:
+  provider: novnc
+  display: "${V2V_NOVNC_DISPLAY:-:1}"
+  xquartz_required: false
+  novnc_url: "${V2V_NOVNC_URL:-http://localhost:6080/vnc.html}"
+  novnc_port: 6080
+  extra_env: {}
+
+init_steps:
+  - description: "Configure SUMO PATH"
+    shell: 'export PATH="$SUMO_HOME/bin:$SUMO_HOME/tools:$PATH"'
+  - description: "Source OMNeT++ setenv once per session"
+    working_directory: "{install:omnetpp}"
+    shell: "source ./setenv -q"
+    once_per_session: true
+
+validation_commands:
+  - description: "Verify SUMO availability"
+    argv: ["sumo", "--version"]
+  - description: "Verify opp_run availability"
+    argv: ["opp_run", "-v"]
+
+protected_keys:
+  - docker
+  - backend
+  - shell
+  - gui
+  - installation_paths

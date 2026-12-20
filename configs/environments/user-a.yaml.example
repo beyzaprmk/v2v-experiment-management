@@ -1,0 +1,81 @@
+# User Environment Profile Example — Profile A (macOS + Docker + XQuartz)
+#
+# Copy to configs/local/environment.yaml and adjust container/mount paths for your machine.
+# Host-side XQuartz preparation (external to container; never modified automatically by the manager):
+#   open -a XQuartz
+#   xhost +localhost
+
+id: user-a
+schema_version: "1.0.0"
+description: "macOS host with existing Docker container 'sumo-project' and optional XQuartz X11 forwarding"
+backend: docker
+
+host_platform:
+  os: macos
+  arch: arm64
+
+shell: "/bin/bash"
+working_directory: "/workspace"
+
+docker:
+  executable: "docker"
+  container: "${V2V_DOCKER_CONTAINER:-sumo-project}"
+  image: "ubuntu:24.04"
+  reuse_policy: reuse_existing
+  lifecycle_policy: external_managed
+  working_directory: "/workspace"
+  exec_user: null
+  path_mappings:
+    - host: "${EXPERIMENT_DATA_PATH}"
+      container: "${V2V_DOCKER_DATA_PATH:-/workspace/data}"
+  mount_assumptions:
+    - "/workspace must be bind-mounted to a host directory accessible by the experiment manager"
+
+installation_paths:
+  sumo: "/opt/sumo-1.22.0"
+  omnetpp: "/opt/omnetpp-6.2.0"
+  veins: "/opt/veins-5.3.1"
+  plexe: "/opt/plexe-3.2"
+  plexe_platooning_example: "/opt/plexe-3.2/examples/platooning"
+  simulation_repo: "${V2V_DOCKER_SIMULATION_PATH:-/tmp/v2v-platooning-simulation}"
+
+dependency_versions:
+  sumo: "1.22.0"
+  omnetpp: "6.2.0"
+  veins: "5.3.1"
+  plexe: "3.2"
+
+environment:
+  SUMO_HOME: "{install:sumo}"
+  OMNETPP_ROOT: "{install:omnetpp}"
+  VEINS_HOME: "{install:veins}"
+  PLEXE_HOME: "{install:plexe}"
+
+gui:
+  provider: x11
+  display: "host.docker.internal:0"
+  xquartz_required: true
+  extra_env: {}
+
+# Ordered initialization commands executed in the SAME controlled shell session as the simulation.
+# Any failure stops execution immediately before the simulation starts.
+init_steps:
+  - description: "Prepend SUMO bin and tools to PATH"
+    shell: 'export PATH="$SUMO_HOME/bin:$SUMO_HOME/tools:$PATH"'
+  - description: "Source OMNeT++ environment exactly once per shell session"
+    working_directory: "{install:omnetpp}"
+    shell: "source ./setenv -q"
+    once_per_session: true
+
+validation_commands:
+  - description: "Verify SUMO executable is available"
+    argv: ["sumo", "--version"]
+  - description: "Verify OMNeT++ opp_run executable is available"
+    argv: ["opp_run", "-v"]
+
+protected_keys:
+  - docker
+  - backend
+  - shell
+  - gui
+  - installation_paths

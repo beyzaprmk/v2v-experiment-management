@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:v2v-experiment-management:config:1.0.0:manager",
+  "title": "Global Manager Configuration",
+  "description": "Global application settings for the V2V Experiment Manager. Must not contain individual user Docker container names, machine-specific installation paths, display settings, or simulation commands.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["config_version", "storage", "execution"],
+  "properties": {
+    "config_version": {"const": 1},
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "environments_dir": {"type": "string", "minLength": 1},
+        "execution_profiles_dir": {"type": "string", "minLength": 1},
+        "scenarios_dir": {"type": "string", "minLength": 1},
+        "schemas_dir": {"type": "string", "minLength": 1},
+        "default_environment": {"type": ["string", "null"]},
+        "default_execution_profile": {"type": ["string", "null"]},
+        "local_environment_path": {"type": ["string", "null"]},
+        "local_overrides_path": {"type": ["string", "null"]}
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "database", "experiments", "archives", "backups", "temporary"],
+      "properties": {
+        "root": {"type": "string", "minLength": 1},
+        "database": {"$ref": "#/$defs/path_entry"},
+        "experiments": {"$ref": "#/$defs/path_entry"},
+        "archives": {"$ref": "#/$defs/path_entry"},
+        "backups": {"$ref": "#/$defs/path_entry"},
+        "temporary": {"$ref": "#/$defs/path_entry"}
+      }
+    },
+    "simulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository_path": {"type": ["string", "null"]},
+        "allow_dirty": {"type": "boolean"}
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backend", "timeout_s"],
+      "properties": {
+        "backend": {"enum": ["local", "docker"]},
+        "timeout_s": {"type": "number", "exclusiveMinimum": 0},
+        "terminate_grace_s": {"type": "number", "exclusiveMinimum": 0},
+        "quiescence_s": {"type": "number", "exclusiveMinimum": 0},
+        "quiescence_timeout_s": {"type": "number", "exclusiveMinimum": 0},
+        "command": {
+          "oneOf": [
+            {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            {"type": "null"}
+          ]
+        },
+        "working_directory": {"type": "string", "minLength": 1},
+        "environment_allowlist": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "environment": {"type": "object", "additionalProperties": {"type": "string"}},
+        "docker": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["container", "path_mappings"],
+              "properties": {
+                "executable": {"type": "string", "minLength": 1},
+                "container": {"type": "string", "minLength": 1},
+                "exec_user": {"type": ["string", "null"]},
+                "path_mappings": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["host", "container"],
+                    "properties": {
+                      "host": {"type": "string", "minLength": 1},
+                      "container": {"type": "string", "minLength": 1}
+                    }
+                  }
+                }
+              }
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "parameters": {"type": "object"},
+        "seed": {"type": ["integer", "null"], "minimum": 0}
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": {"enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]},
+        "format": {"enum": ["json", "text"]}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expected_versions": {"type": "object", "additionalProperties": {"type": "string"}},
+        "tool_version_commands": {
+          "type": "object",
+          "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+        },
+        "tool_timeout_s": {"type": "number", "exclusiveMinimum": 0}
+      }
+    }
+  },
+  "$defs": {
+    "path_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {"path": {"type": "string", "minLength": 1}}
+    }
+  }
+}

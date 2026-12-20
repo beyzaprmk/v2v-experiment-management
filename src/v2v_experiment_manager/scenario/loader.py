@@ -11,6 +11,7 @@ A scenario file is YAML with exactly the fields of ``domain.models.ExperimentSce
 """
 
 import hashlib
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -21,11 +22,30 @@ from v2v_experiment_manager.domain.models import ExperimentScenario
 from v2v_experiment_manager.errors import ConfigurationError
 
 
+def scenario_content_sha256(scenario: ExperimentScenario) -> str:
+    """SHA-256 of the canonical JSON of a validated definition (independent of file formatting)."""
+    canonical = json.dumps(scenario.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def scenario_version_id(scenario_id: str, content_sha256: str) -> str:
+    """Stable identifier of one scenario definition: ``<scenario_id>.<first 16 hex digits of the content hash>``."""
+    return f"{scenario_id}.{content_sha256[:16]}"
+
+
 @dataclass(frozen=True)
 class LoadedScenario:
     scenario: ExperimentScenario
     source_path: Path | None
     source_sha256: str | None
+
+    @property
+    def content_sha256(self) -> str:
+        return scenario_content_sha256(self.scenario)
+
+    @property
+    def version_id(self) -> str:
+        return scenario_version_id(self.scenario.scenario_id, self.content_sha256)
 
 
 def load_scenario(path: Path) -> LoadedScenario:

@@ -1,18 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:v2v-experiment-management:contracts:1.0.0:run_result",
+  "$id": "urn:v2v-experiment-management:contracts:1.1.0:run_result",
   "title": "Run result",
   "description": "Structured outcome of one execution (Python model: domain.models.RunResult). Every execution backend returns this same structure. Produced by the experiment manager.",
-  "x-contract-version": "1.0.0",
+  "x-contract-version": "1.1.0",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "contract_version", "run_id", "backend", "status", "return_code", "duration_s", "timed_out",
     "started_at", "ended_at", "stdout_path", "stderr_path", "manifest_path", "artifact_paths",
-    "failure_reason"
+    "failure_reason", "process_cleanup"
   ],
   "properties": {
-    "contract_version": {"const": "1.0.0"},
+    "contract_version": {"const": "1.1.0"},
     "run_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
     "backend": {"enum": ["local", "docker"], "description": "Execution backend that produced the result."},
     "status": {
@@ -34,7 +34,11 @@
     "stderr_path": {"type": "string", "description": "Host path of the captured standard error."},
     "manifest_path": {"type": ["string", "null"], "description": "Host path of run_manifest.json; null when no manifest has been written yet."},
     "artifact_paths": {"type": "array", "items": {"type": "string"}, "description": "Indexed artifacts, relative to the run directory."},
-    "failure_reason": {"type": ["string", "null"]}
+    "failure_reason": {"type": ["string", "null"]},
+    "process_cleanup": {
+      "oneOf": [{"$ref": "#/$defs/process_cleanup"}, {"type": "null"}],
+      "description": "Added in 1.1.0. What was left running after the main process exited, what was signalled, and whether every process of the run is proven gone. Null only for results written by older managers."
+    }
   },
   "allOf": [
     {
@@ -48,6 +52,19 @@
     }
   ],
   "$defs": {
+    "process_cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "scope", "leftover_after_exit", "signals", "survivors", "notes"],
+      "properties": {
+        "status": {"enum": ["verified", "failed", "unverified"], "description": "verified: no process of the run is left (checked). failed: a process survived. unverified: could not be checked."},
+        "scope": {"type": "string", "minLength": 1},
+        "leftover_after_exit": {"type": "integer", "minimum": 0, "description": "Processes (or process groups) still running when the main process had exited."},
+        "signals": {"type": "array", "items": {"type": "string"}},
+        "survivors": {"type": "array", "items": {"type": "string"}},
+        "notes": {"type": "array", "items": {"type": "string"}}
+      }
+    },
     "utc_timestamp": {
       "type": "string",
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$",

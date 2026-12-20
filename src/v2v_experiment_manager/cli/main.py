@@ -190,15 +190,46 @@ def cmd_run(ctx: Context) -> int:
     from v2v_experiment_manager.scenario.loader import load_scenario
 
     loaded = load_scenario(Path(ctx.args.scenario))
-    coordinator = RunCoordinator(
-        loaded_config=ctx.loaded,
-        layout=ctx.layout,
-        runner=create_runner(ctx.loaded.config.execution),
-        manager_repository=manager_repository(),
-        unit_of_work=None if ctx.args.no_db else ctx.unit_of_work_factory(),
-        environ=os.environ,
+    use_profiles = bool(
+        ctx.args.environment
+        or ctx.args.profile
+        or ctx.args.dry_run
+        or ctx.args.preflight
+        or loaded.scenario.execution_profile
     )
-    result = coordinator.execute(loaded, seed=ctx.args.seed, overrides=_parse_overrides(ctx.args.param))
+    if use_profiles:
+        coordinator = RunCoordinator(
+            loaded_config=ctx.loaded,
+            layout=ctx.layout,
+            runner=create_runner(ctx.loaded.config.execution),
+            manager_repository=manager_repository(),
+            unit_of_work=None if (ctx.args.no_db or ctx.args.dry_run or ctx.args.preflight) else ctx.unit_of_work_factory(),
+            environ=os.environ,
+        )
+        plan = coordinator.plan_run(
+            loaded,
+            seed=ctx.args.seed,
+            environment_ref=ctx.args.environment,
+            execution_profile_ref=ctx.args.profile,
+            overrides=_parse_overrides(ctx.args.param),
+            run_preflight=bool(ctx.args.preflight),
+        )
+        if ctx.args.dry_run or ctx.args.preflight:
+            _print_json(plan.redacted_dict())
+            if ctx.args.preflight and any(not r.passed for r in plan.validation_results):
+                return 1
+            return 0
+        result = coordinator.execute_with_plan(loaded, plan)
+    else:
+        coordinator = RunCoordinator(
+            loaded_config=ctx.loaded,
+            layout=ctx.layout,
+            runner=create_runner(ctx.loaded.config.execution),
+            manager_repository=manager_repository(),
+            unit_of_work=None if ctx.args.no_db else ctx.unit_of_work_factory(),
+            environ=os.environ,
+        )
+        result = coordinator.execute(loaded, seed=ctx.args.seed, overrides=_parse_overrides(ctx.args.param))
     _print_json(result.model_dump(mode="json"))
     if result.status is RunStatus.INTERRUPTED:
         return 130
@@ -206,14 +237,34 @@ def cmd_run(ctx: Context) -> int:
 
 
 def cmd_artifacts_verify(ctx: Context) -> int:
-    from v2v_experiment_manager.artifacts.index import verify_run_directory
+    """Compare files with artifacts.sha256 and report the integrity status recorded at hashing time.
 
-    report = verify_run_directory(Path(ctx.args.run_dir))
+    Matching hashes are not enough: if the hashes were taken while a process of the run might
+    still have been running or writing, the recorded status is 'unverified' and so is the run.
+    """
+    from v2v_experiment_manager.artifacts.index import verify_run_directory
+    from v2v_experiment_manager.errors import ContractError
+    from v2v_experiment_manager.manifest.writer import read_manifest
+    from v2v_experiment_manager.storage.layout import MANIFEST_FILE
+
+    run_dir = Path(ctx.args.run_dir)
+    report = verify_run_directory(run_dir)
     print(report.summary())
     for label in ("missing", "mismatched", "unexpected"):
         for item in getattr(report, label):
             print(f"  {label}: {item}")
-    return 0 if report.ok else 1
+    try:
+        integrity = read_manifest(run_dir / MANIFEST_FILE).integrity
+    except (OSError, ContractError, ValueError) as exc:
+        print(f"recorded integrity: unknown (manifest unreadable: {exc})")
+        return 1
+    if integrity is None:
+        print("recorded integrity: none (the run was not finalized)")
+        return 1
+    print(f"recorded integrity: {integrity.status}")
+    for reason in integrity.reasons:
+        print(f"  reason: {reason}")
+    return 0 if report.ok and integrity.status == "verified" else 1
 
 
 def cmd_archive_run(ctx: Context) -> int:
@@ -338,6 +389,10 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("scenario", help="scenario YAML file")
     run.add_argument("--seed", type=int, help="random seed (default: defaults.seed)")
     run.add_argument("--param", action="append", default=[], metavar="NAME=VALUE", help="override a parameter (YAML value)")
+    run.add_argument("--environment", help="user environment profile ID or YAML path")
+    run.add_argument("--profile", help="execution profile ID or YAML path")
+    run.add_argument("--dry-run", action="store_true", help="resolve and print the execution plan without launching")
+    run.add_argument("--preflight", action="store_true", help="resolve plan and run preflight validation without launching")
     run.add_argument("--no-db", action="store_true", help="do not register the run in the database")
     verify = add("artifacts", "verify", cmd_artifacts_verify, "verify a run directory against artifacts.sha256")
     verify.add_argument("run_dir")

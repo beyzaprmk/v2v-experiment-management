@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from v2v_experiment_manager.artifacts.index import ArtifactRecord
+from v2v_experiment_manager.artifacts.quiescence import IntegrityAssessment
 from v2v_experiment_manager.contracts.version import CONTRACT_VERSION
 from v2v_experiment_manager.domain.fields import FrozenJsonMapping, Identifier, UtcDatetime
 from v2v_experiment_manager.domain.models import (
@@ -12,6 +13,7 @@ from v2v_experiment_manager.domain.models import (
     TERMINAL_STATUSES,
     BackendName,
     ExperimentScenario,
+    RunAttempt,
     RunResult,
     RunSpec,
     RunStatus,
@@ -35,12 +37,26 @@ class ScenarioRecord(_Frozen):
     parameters: FrozenJsonMapping
     source_path: str | None = None
     source_sha256: str | None = Field(default=None, pattern=_SHA256)
+    version_id: Identifier | None = None
+    content_sha256: str | None = Field(default=None, pattern=_SHA256)
 
     @classmethod
     def from_scenario(
-        cls, scenario: ExperimentScenario, *, source_path: str | None, source_sha256: str | None
+        cls, scenario: ExperimentScenario, *, source_path: str | None, source_sha256: str | None,
+        version_id: str | None = None, content_sha256: str | None = None,
     ) -> "ScenarioRecord":
-        return cls(**scenario.model_dump(), source_path=source_path, source_sha256=source_sha256)
+        return cls(
+            scenario_id=scenario.scenario_id,
+            name=scenario.name,
+            description=scenario.description,
+            configuration_version=scenario.configuration_version,
+            enabled=scenario.enabled,
+            parameters=scenario.parameters,
+            source_path=source_path,
+            source_sha256=source_sha256,
+            version_id=version_id,
+            content_sha256=content_sha256,
+        )
 
 
 class BackendInfo(_Frozen):
@@ -69,11 +85,12 @@ class ContractsRecord(_Frozen):
 
 
 class RunManifest(_Frozen):
-    contract_version: Literal["1.0.0"] = CONTRACT_VERSION
+    contract_version: Literal["1.1.0"] = CONTRACT_VERSION
     run_id: Identifier
     scenario_id: Identifier
     seed: int = Field(ge=0, le=MAX_SEED)
     status: RunStatus
+    attempt: RunAttempt
     created_at: UtcDatetime
     updated_at: UtcDatetime
     scenario: ScenarioRecord
@@ -85,6 +102,7 @@ class RunManifest(_Frozen):
     configuration: ConfigurationRecord
     contracts: ContractsRecord
     artifacts: tuple[ArtifactRecord, ...] = ()
+    integrity: IntegrityAssessment | None = None
     failure_reason: str | None = None
 
     @model_validator(mode="after")

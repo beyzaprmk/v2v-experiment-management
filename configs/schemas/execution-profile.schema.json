@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:v2v-experiment-management:config:1.0.0:execution-profile",
+  "title": "Execution Profile",
+  "description": "Reusable simulation execution procedure referencing a user environment and defining init steps, command, arguments, timeout, and GUI mode.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "schema_version", "command", "gui_mode"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "description": {"type": "string"},
+    "environment": {"type": ["string", "null"]},
+    "backend": {"enum": ["docker", "local", null]},
+    "working_directory": {"type": ["string", "null"]},
+    "output_directory": {"type": ["string", "null"]},
+    "gui_mode": {"enum": ["none", "x11", "novnc"]},
+    "timeout_s": {"type": ["number", "null"], "exclusiveMinimum": 0},
+    "terminate_grace_s": {"type": ["number", "null"], "exclusiveMinimum": 0},
+    "termination_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "signal": {"enum": ["SIGTERM", "SIGINT"]},
+        "grace_s": {"type": "number", "exclusiveMinimum": 0},
+        "kill_descendants": {"type": "boolean"}
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "capture_stdout": {"type": "boolean"},
+        "capture_stderr": {"type": "boolean"},
+        "level": {"enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]}
+      }
+    },
+    "environment_overrides": {
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    },
+    "init_steps": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/command_step"}
+    },
+    "validation_commands": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/command_step"}
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "executable": {"type": "string", "minLength": 1},
+        "arguments": {"type": "array", "items": {"type": "string"}},
+        "shell": {"type": "string", "minLength": 1}
+      },
+      "oneOf": [
+        {"required": ["executable"]},
+        {"required": ["shell"]}
+      ]
+    }
+  },
+  "$defs": {
+    "command_step": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {"type": "string"},
+        "argv": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "shell": {"type": "string", "minLength": 1},
+        "working_directory": {"type": ["string", "null"]},
+        "once_per_session": {"type": "boolean"},
+        "allow_failure": {"type": "boolean"}
+      },
+      "oneOf": [
+        {"required": ["argv"]},
+        {"required": ["shell"]}
+      ]
+    }
+  }
+}
