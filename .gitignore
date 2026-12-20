@@ -1,0 +1,19 @@
+# Virtual environments (never commit site-packages or generated env contents)
+.venv/
+venv/
+
+# Python caches and build output
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Experiment data lives outside the repository (ARC section 15); guard against accidents
+*.sqlite
+*.sqlite3
+*.db
+
+# OS files
+.DS_Store

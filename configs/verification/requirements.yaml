@@ -1,0 +1,115 @@
+# Requirements of the experiment manager SOFTWARE and the tests that provide evidence for them.
+#
+# Source: docs/architecture/system_architecture.md section 20 (wording unchanged).
+# Every test below has scope software_verification: it is evidence about this Python package,
+# NOT about the validity of the V2V simulation model.
+#
+#   v2v-em verification sync configs/verification/requirements.yaml
+#   pytest --junitxml=/abs/path/junit.xml
+#   v2v-em verification import-junit configs/verification/requirements.yaml /abs/path/junit.xml
+#   v2v-em verification matrix configs/verification/requirements.yaml
+
+requirements:
+  - {requirement_id: NFR-01, title: Docker and native execution, verification_method: test, source: "ARC section 20",
+     description: The experiment manager must support Docker and native Linux execution.}
+  - {requirement_id: NFR-02, title: Execution independent of the CLI, verification_method: test, source: "ARC section 20",
+     description: Simulation execution must be independent of the CLI implementation.}
+  - {requirement_id: NFR-03, title: Persistent execution record, verification_method: test, source: "ARC section 20",
+     description: Every run must have a persistent execution record.}
+  - {requirement_id: NFR-04, title: Raw logs preserved, verification_method: test, source: "ARC section 20",
+     description: Raw logs must be preserved.}
+  - {requirement_id: NFR-05, title: No per-sample SQLite writes, verification_method: inspection, source: "ARC section 20",
+     description: High-volume measurements must not require per-sample SQLite writes.}
+  - {requirement_id: NFR-06, title: Artifact integrity, verification_method: test, source: "ARC section 20",
+     description: All registered artifacts must support integrity verification.}
+  - {requirement_id: NFR-07, title: Configuration and source provenance, verification_method: test, source: "ARC section 20",
+     description: Experiment configuration and source provenance must be recoverable.}
+  - {requirement_id: NFR-08, title: Failed runs traceable, verification_method: test, source: "ARC section 20",
+     description: Failed and interrupted executions must remain traceable.}
+  - {requirement_id: NFR-09, title: Explicit metric definitions, verification_method: test, source: "ARC section 20",
+     description: Metric definitions must be explicit and testable.}
+  - {requirement_id: NFR-10, title: Migration-controlled schema, verification_method: test, source: "ARC section 20",
+     description: Database schema changes must be migration-controlled.}
+  - {requirement_id: NFR-11, title: Reproducible analysis, verification_method: test, source: "ARC section 20",
+     description: The system must support reproducible analysis.}
+  - {requirement_id: NFR-12, title: No sensitive information, verification_method: test, source: "ARC section 20",
+     description: Sensitive information must not be included in experiment logs or manifests.}
+
+verification_tests:
+  - test_id: VT-NFR01-LOCAL
+    title: Local subprocess backend executes and normalizes results
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-01]
+    procedure: tests/integration/test_local_runner.py::test_success_captures_output_and_duration
+  - test_id: VT-NFR01-DOCKER
+    title: Docker exec backend builds commands, checks mounts and normalizes results
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-01]
+    procedure: tests/integration/test_docker_runner.py::TestExecution::test_argv_paths_and_environment
+    limitations: Verified against a fake docker executable only; no real container was used.
+  - test_id: VT-NFR02-COORD
+    title: Coordinator runs the full lifecycle without the CLI
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-02, NFR-07]
+    procedure: tests/end_to_end/test_experiment_lifecycle.py::test_completed_run_is_fully_recorded
+    limitations: Uses a stand-in script, not the V2V simulation.
+  - test_id: VT-NFR03-FAILED
+    title: Failed and timed-out runs keep manifest, artifacts and database record
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-03, NFR-08]
+    procedure: tests/end_to_end/test_experiment_lifecycle.py::test_failed_and_timed_out_runs_remain_traceable
+  - test_id: VT-NFR04-READONLY
+    title: Indexing never modifies raw outputs
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-04]
+    procedure: tests/unit/test_artifacts.py::test_indexing_does_not_modify_files
+  - test_id: VT-NFR04-NOOVERWRITE
+    title: Existing run outputs are never overwritten
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-04]
+    procedure: tests/integration/test_local_runner.py::test_existing_output_is_never_overwritten
+  - test_id: VT-NFR05-INSPECT
+    title: Database schema has no per-sample measurement tables
+    scope: software_verification
+    method: inspection
+    requirement_ids: [NFR-05]
+    procedure: Inspection of src/v2v_experiment_manager/database/models.py and db/migrations/versions/0001_initial_schema.py
+  - test_id: VT-NFR06-INTEGRITY
+    title: Missing, modified and unexpected artifacts are detected
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-06]
+    procedure: tests/unit/test_artifacts.py::TestVerification::test_detects_mismatch_missing_and_unexpected
+  - test_id: VT-NFR09-DEFINITIONS
+    title: Incomplete metric definitions are rejected
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-09]
+    procedure: tests/unit/test_metric_definitions.py::test_incomplete_definitions_rejected
+    limitations: No metric definition exists yet; only the definition format is verified.
+  - test_id: VT-NFR10-MIGRATION
+    title: Migration head matches the models exactly
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-10]
+    procedure: tests/integration/test_database.py::TestMigrations::test_migration_matches_models
+  - test_id: VT-NFR12-ENV
+    title: Only allowlisted environment reaches the process
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-12]
+    procedure: tests/integration/test_local_runner.py::test_only_spec_environment_is_passed
+  - test_id: VT-NFR12-REMOTE
+    title: Credentials are removed from Git remote URLs
+    scope: software_verification
+    method: test
+    requirement_ids: [NFR-12]
+    procedure: tests/unit/test_provenance.py::TestGitProvenance::test_credentials_removed_from_remote
+  # NFR-11 (reproducible analysis) has no test: no analysis pipeline exists yet. It is reported
+  # as not_covered by the traceability matrix.

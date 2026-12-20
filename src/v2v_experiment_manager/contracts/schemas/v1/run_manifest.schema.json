@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:v2v-experiment-management:contracts:1.0.0:run_manifest",
+  "title": "Run manifest",
+  "description": "Permanent provenance record of one run (Python model: manifest.models.RunManifest), stored as run_manifest.json in the run directory. Written before execution (status created/running) and atomically replaced after execution with the result and artifact index. Produced by the experiment manager.",
+  "x-contract-version": "1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version", "run_id", "scenario_id", "seed", "status", "created_at", "updated_at",
+    "scenario", "request", "result", "backend", "provenance", "environment", "configuration",
+    "contracts", "artifacts", "failure_reason"
+  ],
+  "properties": {
+    "contract_version": {"const": "1.0.0"},
+    "run_id": {"$ref": "#/$defs/identifier"},
+    "scenario_id": {"$ref": "#/$defs/identifier"},
+    "seed": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807},
+    "status": {"enum": ["created", "running", "completed", "failed", "timed_out", "interrupted"]},
+    "created_at": {"$ref": "#/$defs/utc_timestamp", "description": "When the run directory and initial manifest were created."},
+    "updated_at": {"$ref": "#/$defs/utc_timestamp", "description": "When this version of the manifest was written."},
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenario_id", "name", "description", "configuration_version", "enabled", "parameters", "source_path", "source_sha256"],
+      "properties": {
+        "scenario_id": {"$ref": "#/$defs/identifier"},
+        "name": {"type": "string", "minLength": 1},
+        "description": {"type": "string"},
+        "configuration_version": {"type": "string", "minLength": 1},
+        "enabled": {"type": "boolean"},
+        "parameters": {"type": "object", "description": "Parameters as declared by the scenario (before merging defaults)."},
+        "source_path": {"type": ["string", "null"], "description": "Scenario file the definition was loaded from, if any."},
+        "source_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+      }
+    },
+    "request": {"$ref": "urn:v2v-experiment-management:contracts:1.0.0:run_request"},
+    "result": {
+      "oneOf": [{"$ref": "urn:v2v-experiment-management:contracts:1.0.0:run_result"}, {"type": "null"}],
+      "description": "Null until execution has finished."
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "details"],
+      "properties": {
+        "name": {"enum": ["local", "docker"]},
+        "details": {"type": "object", "description": "Backend-specific, non-secret settings (for docker: container name, working directory, path mappings)."}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manager", "simulation"],
+      "properties": {
+        "manager": {"$ref": "#/$defs/git_provenance"},
+        "simulation": {"$ref": "#/$defs/git_provenance"}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform", "tool_versions"],
+      "properties": {
+        "platform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["system", "release", "machine", "python_version", "python_implementation"],
+          "properties": {
+            "system": {"type": "string"},
+            "release": {"type": "string"},
+            "machine": {"type": "string"},
+            "python_version": {"type": "string"},
+            "python_implementation": {"type": "string"}
+          },
+          "description": "Host platform of the experiment manager process (not of a container)."
+        },
+        "tool_versions": {"type": "object", "additionalProperties": {"$ref": "#/$defs/tool_version"}}
+      }
+    },
+    "configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sources", "effective_sha256"],
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+            "properties": {"path": {"type": "string"}, "sha256": {"$ref": "#/$defs/sha256"}}
+          },
+          "description": "Application configuration files, in merge order, with the hash of their raw bytes."
+        },
+        "effective_sha256": {"$ref": "#/$defs/sha256", "description": "SHA-256 of the canonical JSON of the merged configuration before environment-variable expansion."}
+      }
+    },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "schema_sha256"],
+      "properties": {
+        "version": {"type": "string"},
+        "schema_sha256": {"type": "object", "additionalProperties": {"$ref": "#/$defs/sha256"}, "description": "SHA-256 of the raw bytes of each schema file."}
+      }
+    },
+    "artifacts": {"type": "array", "items": {"$ref": "#/$defs/artifact"}},
+    "failure_reason": {"type": ["string", "null"]}
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "utc_timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$",
+      "x-time-base": "wall-clock-utc"
+    },
+    "git_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "path", "commit", "branch", "dirty", "changed_paths", "diff_sha256", "remote_url", "detail"],
+      "properties": {
+        "status": {
+          "enum": ["verified", "no_commits", "not_a_repository", "git_unavailable", "error"],
+          "description": "verified: values were read from git. Any other status means commit/branch/dirty are unknown, not false."
+        },
+        "path": {"type": "string"},
+        "commit": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40,64}$"},
+        "branch": {"type": ["string", "null"], "description": "Null for a detached HEAD or when unknown."},
+        "dirty": {"type": ["boolean", "null"], "description": "True if tracked changes or untracked files exist; null when unknown."},
+        "changed_paths": {"type": ["integer", "null"], "minimum": 0, "description": "Number of entries reported by 'git status --porcelain'."},
+        "diff_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}], "description": "SHA-256 of 'git diff HEAD --binary' when tracked files are modified. Untracked file contents are not covered."},
+        "remote_url": {"type": ["string", "null"], "description": "URL of remote 'origin' with any user-info (credentials) removed."},
+        "detail": {"type": ["string", "null"]}
+      }
+    },
+    "tool_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "command", "output", "expected", "matches_expected", "detail"],
+      "properties": {
+        "status": {"enum": ["verified", "unavailable", "error", "not_configured"]},
+        "command": {"type": ["array", "null"], "items": {"type": "string"}},
+        "output": {"type": ["string", "null"], "description": "First non-empty line of the tool's version output."},
+        "expected": {"type": ["string", "null"]},
+        "matches_expected": {"type": ["boolean", "null"], "description": "Whether 'expected' occurs in 'output'. Null when either is missing."},
+        "detail": {"type": ["string", "null"]}
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run_id", "relative_path", "artifact_type", "role", "size_bytes", "sha256", "modified_at", "indexed_at"],
+      "properties": {
+        "run_id": {"$ref": "#/$defs/identifier"},
+        "relative_path": {"type": "string", "minLength": 1, "description": "POSIX path relative to the run directory."},
+        "artifact_type": {
+          "enum": ["stdout", "stderr", "event_log", "manager_event_log", "analysis", "other"]
+        },
+        "role": {"enum": ["raw", "derived"], "description": "raw: simulation output, including captured stdout/stderr; derived: anything under analysis/."},
+        "size_bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "modified_at": {"$ref": "#/$defs/utc_timestamp", "description": "File modification time. Creation time is not portable across filesystems."},
+        "indexed_at": {"$ref": "#/$defs/utc_timestamp"}
+      }
+    }
+  }
+}

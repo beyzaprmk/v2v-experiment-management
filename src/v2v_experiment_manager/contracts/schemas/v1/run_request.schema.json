@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:v2v-experiment-management:contracts:1.0.0:run_request",
+  "title": "Run request",
+  "description": "Immutable request to execute one simulation run (Python model: domain.models.RunSpec). Produced by the experiment manager. All paths are host paths; a backend that executes elsewhere translates them explicitly.",
+  "x-contract-version": "1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version", "run_id", "scenario_id", "seed", "parameters", "simulation_repository",
+    "working_directory", "output_directory", "argv", "environment", "timeout_s"
+  ],
+  "properties": {
+    "contract_version": {"const": "1.0.0", "description": "Contract version of this document."},
+    "run_id": {
+      "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+      "description": "Unique run identifier; used as a path component."
+    },
+    "scenario_id": {
+      "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+      "description": "Identifier of the scenario this run belongs to; used as a path component."
+    },
+    "seed": {
+      "type": "integer", "minimum": 0, "maximum": 9223372036854775807,
+      "description": "Random seed passed to the simulation. How the simulation consumes it is defined by the configured command template, not by this contract."
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Effective experiment parameters (application defaults overridden by scenario values). Keys and meanings are simulation-specific and not validated by this contract."
+    },
+    "simulation_repository": {"type": "string", "minLength": 1, "description": "Absolute host path of the simulation repository."},
+    "working_directory": {"type": "string", "minLength": 1, "description": "Absolute host path of the process working directory."},
+    "output_directory": {"type": "string", "minLength": 1, "description": "Absolute host path of the run output directory."},
+    "argv": {
+      "type": "array", "minItems": 1, "items": {"type": "string"},
+      "description": "Fully rendered argument vector. Executed without a shell."
+    },
+    "environment": {
+      "type": "object", "additionalProperties": {"type": "string"},
+      "description": "The complete environment passed to the process; only allowlisted variables."
+    },
+    "timeout_s": {
+      "type": "number", "exclusiveMinimum": 0, "x-unit": "s", "x-time-base": "wall-clock",
+      "description": "Wall-clock timeout after which the process is terminated."
+    }
+  }
+}

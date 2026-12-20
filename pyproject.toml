@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "v2v-experiment-manager"
+version = "0.1.0"
+description = "Experiment management, provenance and artifact integrity for the V2V platooning simulation."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Proprietary" }
+dependencies = [
+    # Typed, validated configuration and domain models.
+    "pydantic>=2.6,<3",
+    # YAML configuration and scenario files.
+    "PyYAML>=6.0",
+    # Database models and transactions.
+    "SQLAlchemy>=2.0,<2.1",
+    # Schema migrations (single canonical location: db/migrations/).
+    "alembic>=1.13",
+    # JSON Schema Draft 2020-12 contract validation.
+    "jsonschema>=4.21",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+v2v-em = "v2v_experiment_manager.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"v2v_experiment_manager.contracts" = ["schemas/*/*.schema.json"]
+"v2v_experiment_manager.metrics" = ["*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error"]

@@ -1,0 +1,10 @@
+# Versioned metric specifications (structure: docs/architecture/system_architecture.md section 9.6).
+#
+# Intentionally empty. A metric definition must name its inputs as <contract>.<field> of a
+# confirmed measurement contract, and no measurement contract has been agreed with
+# v2v-platooning-simulation yet. Earlier drafts referenced invented CSV fields and were removed.
+# Open questions are tracked in docs/architecture/contract_status.md.
+
+definitions_version: "0.0.0"
+
+metrics: []
