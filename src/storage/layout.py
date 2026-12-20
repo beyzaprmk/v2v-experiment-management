@@ -15,6 +15,7 @@ from utils.ids import validate_identifier
 # Stable per-run contract filenames (defined by contract 1.1.0 / run_manifest schema).
 MANIFEST_FILE = "run_manifest.json"
 EXECUTION_PLAN_FILE = "execution_plan.json"
+EXECUTION_REQUEST_FILE = "execution_request.json"
 STDOUT_FILE = "stdout.log"
 STDERR_FILE = "stderr.log"
 INTEGRITY_FILE = "artifacts.sha256"
@@ -74,6 +75,10 @@ class RunPaths:
     @property
     def execution_plan(self) -> Path:
         return self.root / EXECUTION_PLAN_FILE
+
+    @property
+    def execution_request(self) -> Path:
+        return self.root / EXECUTION_REQUEST_FILE
 
     @property
     def stdout(self) -> Path:

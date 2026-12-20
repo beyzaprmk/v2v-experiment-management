@@ -34,10 +34,14 @@ def configure_logging(config: LoggingConfig, *, log_dir: Path | None = None) -> 
     stream_handler.setFormatter(formatter)
     handlers: list[logging.Handler] = [stream_handler]
 
-    if log_dir is not None and log_dir.is_dir():
-        file_handler = logging.FileHandler(log_dir / MANAGER_LOG_FILE, encoding="utf-8")
-        file_handler.setFormatter(formatter)
-        handlers.append(file_handler)
+    if log_dir is not None:
+        try:
+            if log_dir.is_dir():
+                file_handler = logging.FileHandler(log_dir / MANAGER_LOG_FILE, encoding="utf-8")
+                file_handler.setFormatter(formatter)
+                handlers.append(file_handler)
+        except OSError:
+            pass
 
     root = logging.getLogger()
     for existing in list(root.handlers):

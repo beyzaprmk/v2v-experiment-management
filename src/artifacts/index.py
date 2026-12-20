@@ -99,6 +99,8 @@ def classify_artifact_format(relative: PurePosixPath | str) -> str:
         return "manager_event_log"
     if len(path.parts) == 1 and name == layout.EXECUTION_PLAN_FILE:
         return "execution_plan"
+    if len(path.parts) == 1 and name == layout.EXECUTION_REQUEST_FILE:
+        return "execution_request"
     if path.as_posix() == f"{layout.SIMULATION_DIR}/{layout.MANIFEST_FILE}":
         return "simulation_manifest"
     if suffix == ".jsonl":

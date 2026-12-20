@@ -14,7 +14,9 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 PLACEHOLDER_RE = re.compile(r"\{([a-z_]+)(?::([A-Za-z0-9_.-]+))?\}")
-SIMPLE_PLACEHOLDERS = frozenset({"run_id", "scenario_id", "seed", "output_dir", "simulation_repository"})
+SIMPLE_PLACEHOLDERS = frozenset(
+    {"run_id", "scenario_id", "seed", "output_dir", "simulation_repository", "execution_request"}
+)
 
 
 def check_template(argv: Sequence[str]) -> None:

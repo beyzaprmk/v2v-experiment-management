@@ -557,14 +557,14 @@ class TestAuthoritativeUserAConfig:
         assert plan["host_output_directory"] == f"/Users/beyzaparmak/V2V-Project/experiment-data/experiments/SCN-001/{run_id}"
         assert plan["output_directory"] == f"/workspace/experiment-data/experiments/SCN-001/{run_id}/simulation"
         assert plan["final_executable"] == "./scripts/run.sh"
+        assert plan["execution_request_path"] == f"/workspace/experiment-data/experiments/SCN-001/{run_id}/execution_request.json"
         assert plan["final_arguments"] == [
-            "--scenario",
-            "SCN-001",
-            "--seed",
-            "0",
-            "--output-dir",
-            f"/workspace/experiment-data/experiments/SCN-001/{run_id}/simulation",
+            "--request",
+            f"/workspace/experiment-data/experiments/SCN-001/{run_id}/execution_request.json",
         ]
+        assert plan["execution_request"]["contract_id"] == "MSC-IC-001"
+        assert plan["execution_request"]["run_id"] == run_id
+        assert plan["execution_request"]["simulation"]["config_name"] == "BaselineCACC"
 
         # Runner validation happens strictly ONCE and in /tmp/v2v-platooning-simulation.
         runner_checks = [

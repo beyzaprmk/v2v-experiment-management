@@ -10,4 +10,17 @@ description: "Baseline CACC steady-state platooning scenario executed via the si
 configuration_version: "1"
 enabled: true
 execution_profile: docker-headless
+
+simulation:
+  ini_file: "omnetpp/simulations/baseline_cacc/omnetpp.ini"
+  config_name: "BaselineCACC"
+
 parameters: {}
+
+evidence:
+  required_artifact_types:
+    - omnetpp_vector
+    - omnetpp_scalar
+  required_telemetry_groups: []
+  optional_telemetry_groups:
+    - vehicle_state

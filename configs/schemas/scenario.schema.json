@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:v2v-experiment-management:config:1.0.0:scenario",
   "title": "Experiment Scenario Definition",
-  "description": "Machine-independent experiment scenario specification. Must not contain Docker container names, host paths, display settings, or user-specific initialization commands.",
+  "description": "Machine-independent, declarative experiment scenario specification. Must not contain Docker container names, host paths, display settings, or user-specific initialization commands.",
   "type": "object",
   "additionalProperties": false,
   "required": ["scenario_id", "name", "configuration_version"],
@@ -14,6 +14,41 @@
     "configuration_version": {"type": "string", "minLength": 1},
     "enabled": {"type": "boolean"},
     "execution_profile": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
-    "parameters": {"type": "object"}
+    "simulation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ini_file", "config_name"],
+          "properties": {
+            "ini_file": {"type": "string", "minLength": 1},
+            "config_name": {"type": "string", "minLength": 1}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "parameters": {"type": "object"},
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required_artifact_types": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "required_telemetry_groups": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "optional_telemetry_groups": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        }
+      }
+    }
   }
 }

@@ -47,6 +47,7 @@ from config.loader import LoadedConfig, deep_merge
 from config.profiles import PreflightCheckResult, ResolvedExecutionPlan
 from config.resolver import ConfigurationResolver, ExecutionPlanBuilder
 from contracts import registry
+from contracts.integration import build_execution_request, validate_run_evidence
 from contracts.version import CONTRACT_VERSION
 from database.unit_of_work import UnitOfWork
 from domain.enums import (
@@ -187,6 +188,23 @@ class RunCoordinator:
         )
         run_id = self.run_id_factory()
         paths = self.layout.create_run_directory(scenario.scenario_id, run_id)
+        output_dir_view = str(self.runner.process_path(paths.simulation_dir))
+        request_path_view = str(self.runner.process_path(paths.execution_request))
+        if scenario.simulation is not None:
+            req_doc = build_execution_request(
+                run_id=run_id,
+                scenario_id=scenario.scenario_id,
+                seed=seed,
+                execution_mode="headless",
+                ini_file=scenario.simulation.ini_file,
+                config_name=scenario.simulation.config_name,
+                parameters=parameters,
+                output_dir=output_dir_view,
+                required_artifact_types=scenario.evidence.required_artifact_types,
+                required_telemetry_groups=scenario.evidence.required_telemetry_groups,
+                optional_telemetry_groups=scenario.evidence.optional_telemetry_groups,
+            )
+            atomic_write_text(paths.execution_request, json.dumps(req_doc, indent=2, ensure_ascii=False) + "\n")
         argv = render_template(
             execution.command,
             {
@@ -195,8 +213,9 @@ class RunCoordinator:
                 "seed": str(seed),
                 # The simulation writes only into simulation/, so its files cannot replace the
                 # manager's run_manifest.json, logs or integrity manifest in the run directory.
-                "output_dir": str(self.runner.process_path(paths.simulation_dir)),
+                "output_dir": output_dir_view,
                 "simulation_repository": str(self.runner.process_path(simulation_repository)),
+                "execution_request": request_path_view,
             },
             parameters,
         )
@@ -266,7 +285,7 @@ class RunCoordinator:
                         Severity.INFO if result.status is RunStatus.COMPLETED else Severity.ERROR,
                     )
                 )
-            return self._finalize(manifest, paths, result)
+            return self._finalize(manifest, paths, result, scenario=scenario)
         except BaseException as exc:
             self._record_abort(manifest, paths, result, exc)
             raise
@@ -378,7 +397,14 @@ class RunCoordinator:
             messages.append((MessageSeverity.ERROR, "runner", result.failure_reason))
         return messages
 
-    def _finalize(self, initial: RunManifest, paths: RunPaths, result: RunResult) -> RunResult:
+    def _finalize(
+        self,
+        initial: RunManifest,
+        paths: RunPaths,
+        result: RunResult,
+        *,
+        scenario: Any | None = None,
+    ) -> RunResult:
         index, integrity = self._hash_after_quiescence(paths, result)
         extra_messages: list[tuple[MessageSeverity, str, str]] = []
         for relative, reason in index.skipped:
@@ -399,21 +425,39 @@ class RunCoordinator:
         replace_manifest(paths.manifest, final)
         if self.unit_of_work is not None:
             now = utc_now()
+            evidence = getattr(scenario, "evidence", None)
             sim_manifest_doc: dict[str, Any] | None = None
             sim_manifest_path = paths.simulation_dir / paths.manifest.name
-            if sim_manifest_path.is_file():
-                try:
-                    parsed = json.loads(sim_manifest_path.read_text(encoding="utf-8"))
-                    if isinstance(parsed, dict):
-                        sim_manifest_doc = parsed
-                    else:
-                        extra_messages.append(
-                            (MessageSeverity.ERROR, "simulation_manifest", "simulation/run_manifest.json top level is not a JSON object")
-                        )
-                except (OSError, ValueError) as exc:
-                    extra_messages.append(
-                        (MessageSeverity.ERROR, "simulation_manifest", f"could not parse simulation/run_manifest.json: {exc}")
-                    )
+
+            # Always run MSC-IC-001 evidence validation (including when simulation manifest is missing)
+            # whenever the scenario declares evidence requirements OR a simulation manifest exists.
+            has_evidence_reqs = bool(
+                evidence
+                and (
+                    evidence.required_artifact_types
+                    or evidence.required_telemetry_groups
+                    or evidence.optional_telemetry_groups
+                )
+            )
+            if sim_manifest_path.is_file() or has_evidence_reqs:
+                sim_validation = validate_run_evidence(
+                    paths.root,
+                    expected_run_id=final.run_id,
+                    expected_scenario_id=final.scenario_id,
+                    required_artifact_types=evidence.required_artifact_types if evidence else (),
+                    required_telemetry_groups=evidence.required_telemetry_groups if evidence else (),
+                    optional_telemetry_groups=evidence.optional_telemetry_groups if evidence else (),
+                )
+                for issue in sim_validation.issues:
+                    sev = MessageSeverity.ERROR if issue.severity == "error" else MessageSeverity.WARNING
+                    extra_messages.append((sev, "simulation_manifest", f"[{issue.code}] {issue.message}"))
+                if sim_manifest_path.is_file():
+                    try:
+                        parsed = json.loads(sim_manifest_path.read_text(encoding="utf-8"))
+                        if isinstance(parsed, dict):
+                            sim_manifest_doc = parsed
+                    except (OSError, ValueError):
+                        pass
 
             with self.unit_of_work() as repository:
                 db_artifacts = artifact_rows(index.records)
@@ -570,13 +614,18 @@ class RunCoordinator:
             }
         )
 
-        # 4. Create run directory (never reused) and persist redacted execution plan.
+        # 4. Create run directory (never reused) and persist redacted execution plan + universal execution request.
         paths = self.layout.create_run_directory(scenario.scenario_id, resolved_plan.run_id)
         resolved_plan = resolved_plan.model_copy(update={"host_output_directory": paths.root})
         atomic_write_text(
             paths.execution_plan,
             json.dumps(resolved_plan.redacted_dict(), indent=2, ensure_ascii=False) + "\n",
         )
+        if resolved_plan.execution_request is not None:
+            atomic_write_text(
+                paths.execution_request,
+                json.dumps(resolved_plan.execution_request, indent=2, ensure_ascii=False) + "\n",
+            )
 
         # 5. Build RunSpec and initial Manager RunManifest (separate from simulation's run_manifest.json).
         effective_sim_repo = simulation_repository or paths.root
@@ -699,7 +748,7 @@ class RunCoordinator:
                         Severity.INFO if result.status is RunStatus.COMPLETED else Severity.ERROR,
                     )
                 )
-            return self._finalize(manifest, paths, result)
+            return self._finalize(manifest, paths, result, scenario=scenario)
         except BaseException as exc:
             self._record_abort(manifest, paths, result, exc)
             raise

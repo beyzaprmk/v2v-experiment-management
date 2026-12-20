@@ -3,10 +3,10 @@
 Nothing here knows about Docker, subprocesses, SQL or file layouts.
 """
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, NonNegativeFloat, PositiveFloat, model_validator
+from pydantic import BaseModel, ConfigDict, Field, NonNegativeFloat, PositiveFloat, field_validator, model_validator
 
 from contracts.version import CONTRACT_VERSION
 from domain.enums import (
@@ -32,6 +32,29 @@ class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+class ScenarioSimulationTarget(_Frozen):
+    """Declarative OMNeT++ simulation target for a scenario (no scenario-specific code)."""
+
+    ini_file: str = Field(min_length=1)
+    config_name: str = Field(min_length=1)
+
+    @field_validator("ini_file")
+    @classmethod
+    def _relative_safe_ini(cls, value: str) -> str:
+        p = PurePosixPath(value)
+        if p.is_absolute() or ".." in p.parts:
+            raise ValueError(f"simulation.ini_file must be a relative path without '..': {value!r}")
+        return value
+
+
+class ScenarioEvidenceRequirements(_Frozen):
+    """Declarative evidence expectations for a scenario."""
+
+    required_artifact_types: tuple[str, ...] = ()
+    required_telemetry_groups: tuple[str, ...] = ()
+    optional_telemetry_groups: tuple[str, ...] = ()
+
+
 class ExperimentScenario(_Frozen):
     """An experiment scenario definition as loaded from a scenario YAML file."""
 
@@ -39,7 +62,9 @@ class ExperimentScenario(_Frozen):
     scenario_id: Identifier
     name: str = Field(min_length=1)
     description: str = ""
+    simulation: ScenarioSimulationTarget | None = None
     parameters: FrozenJsonMapping = Field(default_factory=dict)
+    evidence: ScenarioEvidenceRequirements = ScenarioEvidenceRequirements()
     configuration_version: str = Field(min_length=1)
     enabled: bool = True
     execution_profile: Identifier | None = None

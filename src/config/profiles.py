@@ -375,6 +375,8 @@ class ResolvedExecutionPlan(_StrictFrozen):
     effective_working_directory: str
     output_directory: str
     host_output_directory: Path
+    execution_request_path: str | None = None
+    execution_request: dict[str, Any] | None = None
     host_storage_root: Path | None = None
     container_storage_root: str | None = None
     host_simulation_repository: Path | None = None

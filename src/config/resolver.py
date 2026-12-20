@@ -377,10 +377,13 @@ class ExecutionPlanBuilder:
             or app_cfg.execution.terminate_grace_s
         )
 
-        # Output directory (translated to container view through the single canonical PathMapper).
+        # Output directory and execution request path (translated via the single canonical PathMapper).
+        from contracts.integration import build_execution_request
         from storage.layout import RunPaths
 
-        host_sim_dir = RunPaths(host_output_directory).simulation_dir
+        run_paths = RunPaths(host_output_directory)
+        host_sim_dir = run_paths.simulation_dir
+        host_request_path = run_paths.execution_request
         effective_mappings = user_env.effective_path_mappings()
         if backend is BackendName.DOCKER:
             assert user_env.docker is not None
@@ -391,8 +394,16 @@ class ExecutionPlanBuilder:
                     f"environment {user_env.id!r} docker.path_mappings"
                 )
             effective_output_dir = str(translated)
+            translated_req = user_env.path_mapper().host_to_container(host_request_path)
+            if translated_req is None:
+                raise ConfigurationError(
+                    f"host execution request path {host_request_path} is not covered by "
+                    f"environment {user_env.id!r} docker.path_mappings"
+                )
+            effective_request_path = str(translated_req)
         else:
             effective_output_dir = str(host_sim_dir)
+            effective_request_path = str(host_request_path)
 
         # Build effective installation_paths (including authoritative simulation.container_repository_path).
         install_paths = dict(user_env.installation_paths)
@@ -421,6 +432,7 @@ class ExecutionPlanBuilder:
             "seed": str(resolved_seed),
             "output_dir": effective_output_dir,
             "simulation_repository": sim_repo_val,
+            "execution_request": effective_request_path,
         }
 
         # Environment variable precedence:
@@ -607,6 +619,22 @@ class ExecutionPlanBuilder:
             else app_cfg.simulation.repository_path
         )
 
+        execution_request_doc: dict[str, Any] | None = None
+        if scenario.simulation is not None:
+            execution_request_doc = build_execution_request(
+                run_id=run_id,
+                scenario_id=scenario.scenario_id,
+                seed=resolved_seed,
+                execution_mode=gui_mode,
+                ini_file=scenario.simulation.ini_file,
+                config_name=scenario.simulation.config_name,
+                parameters=merged_params,
+                output_dir=effective_output_dir,
+                required_artifact_types=scenario.evidence.required_artifact_types,
+                required_telemetry_groups=scenario.evidence.required_telemetry_groups,
+                optional_telemetry_groups=scenario.evidence.optional_telemetry_groups,
+            )
+
         return ResolvedExecutionPlan(
             run_id=run_id,
             scenario_id=scenario.scenario_id,
@@ -633,6 +661,8 @@ class ExecutionPlanBuilder:
             effective_working_directory=effective_workdir,
             output_directory=effective_output_dir,
             host_output_directory=host_output_directory,
+            execution_request_path=effective_request_path,
+            execution_request=execution_request_doc,
             host_storage_root=host_storage_root,
             container_storage_root=container_storage_root,
             host_simulation_repository=host_sim_repo,
