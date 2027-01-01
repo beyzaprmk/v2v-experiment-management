@@ -22,6 +22,7 @@ dist/
 configs/environments/user-a.yaml
 configs/environments/user-b.yaml
 configs/environments/user-c.yaml
+configs/environments/linux-v2v.yaml
 
 # Local execution configuration (keep *.yaml.example tracked)
 configs/execution-profiles/docker-headless.yaml

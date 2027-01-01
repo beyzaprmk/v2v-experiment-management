@@ -1,0 +1,22 @@
+schema_version: "1.0.0"
+scenario_id: GRAD-BRAKING
+name: "Leader braking with V2V"
+description: "Leader brakes at 6 m/s^2 at t = 20 s; CACC followers use V2V beacons."
+configuration_version: "1"
+enabled: true
+execution_profile: docker-headless
+
+simulation:
+  ini_file: "omnetpp/simulations/platoon_maneuvers/omnetpp.ini"
+  config_name: "Braking"
+
+parameters: {}
+
+evidence:
+  required_artifact_types:
+    - omnetpp_vector
+    - omnetpp_scalar
+  required_telemetry_groups: []
+  optional_telemetry_groups:
+    - vehicle_state
+    - safety

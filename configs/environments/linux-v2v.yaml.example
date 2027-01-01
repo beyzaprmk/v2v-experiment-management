@@ -1,0 +1,91 @@
+# User Environment Profile Example — Linux host + the `v2v` Docker container
+#
+# For the container described in v2v-platooning-simulation/docs/setup.md, where one host
+# folder is mounted as /home/dev and holds OMNeT++, Veins and Plexe under src/.
+# Copy to configs/environments/linux-v2v.yaml (git-ignored) and replace /path/to/v2v with
+# that host folder. The simulation repository must be cloned inside it, because the
+# container sees nothing else. Build its library once (scripts/build.sh) before running.
+#
+# Example (the seed is required):
+#   v2v-em run configs/scenarios/GRAD-JOIN-MIDDLE.yaml --seed 0 \
+#     --environment linux-v2v --profile docker-headless
+
+id: linux-v2v
+schema_version: "1.0.0"
+description: "Linux host with the v2v container (toolchain under /home/dev/src)"
+backend: docker
+
+host_platform:
+  os: linux
+  arch: x86_64
+
+storage:
+  host_root: "/path/to/v2v/experiment-data"
+  container_root: "/home/dev/experiment-data"
+
+simulation:
+  host_repository_path: "/path/to/v2v/v2v-platooning-simulation"
+  container_repository_path: "/home/dev/v2v-platooning-simulation"
+
+shell: "/bin/bash"
+working_directory: "/home/dev"
+
+docker:
+  executable: "docker"
+  container: "v2v"
+  image: "v2v-ubuntu"
+  reuse_policy: require_running
+  lifecycle_policy: external_managed
+  working_directory: "/home/dev"
+  exec_user: null
+  path_mappings:
+    - host: "/path/to/v2v"
+      container: "/home/dev"
+
+installation_paths:
+  # SUMO is installed with pip inside OMNeT++'s virtual environment.
+  sumo: "/home/dev/src/omnetpp-6.2.0/.venv/lib/python3.12/site-packages/sumo"
+  omnetpp: "/home/dev/src/omnetpp-6.2.0"
+  veins: "/home/dev/src/veins"
+  plexe: "/home/dev/src/plexe"
+
+dependency_versions:
+  sumo: "1.22.0"
+  omnetpp: "6.2.0"
+  veins: "5.3.1"
+  plexe: "3.2"
+
+environment:
+  SUMO_HOME: "{install:sumo}"
+  OMNETPP_ROOT: "{install:omnetpp}"
+  VEINS_HOME: "{install:veins}"
+  PLEXE_HOME: "{install:plexe}"
+
+gui:
+  provider: none
+  display: null
+  xquartz_required: false
+  extra_env: {}
+
+init_steps:
+  - description: "Prepend SUMO bin to PATH"
+    shell: 'export PATH="$SUMO_HOME/bin:$PATH"'
+  - description: "Source OMNeT++ environment once per session"
+    working_directory: "{install:omnetpp}"
+    shell: "source ./setenv -q"
+    once_per_session: true
+
+validation_commands:
+  - description: "Verify SUMO executable is available"
+    argv: ["sumo", "--version"]
+  - description: "Verify OMNeT++ opp_run executable is available"
+    argv: ["opp_run", "-v"]
+
+protected_keys:
+  - docker
+  - backend
+  - shell
+  - gui
+  - installation_paths
+  - storage
+  - simulation
