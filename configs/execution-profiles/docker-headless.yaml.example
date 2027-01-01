@@ -36,9 +36,5 @@ validation_commands:
 command:
   executable: "./scripts/run.sh"
   arguments:
-    - "--scenario"
-    - "{scenario_id}"
-    - "--seed"
-    - "{seed}"
-    - "--output-dir"
-    - "{output_dir}"
+    - "--request"
+    - "{execution_request}"
